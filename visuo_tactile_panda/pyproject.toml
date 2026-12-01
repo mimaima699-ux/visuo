@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visuo-tactile-panda"
+version = "0.1.0"
+description = "In-Hand Visuo-Tactile 6D Object Pose Estimation for Franka Panda + Paxini PX6AX"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Visuo-Tactile Fusion Team" }]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "torch>=2.1",
+    "theseus-ai>=0.2.1",
+    "trimesh>=4.0",
+    "mesh-to-sdf>=0.0.14",
+    "pybullet>=3.2.6",
+    "matplotlib>=3.8",
+    "tqdm>=4.66",
+    "pyyaml>=6.0",
+    "opencv-python>=4.8",
+    "imageio-ffmpeg>=0.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.1"]
+
+[project.scripts]
+vt-generate-sdfs = "scripts.generate_sdfs:main"
+vt-run-demo = "scripts.run_demo:main"
+vt-run-benchmark = "scripts.run_benchmark:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["env*", "estimator*", "sensors*", "benchmarks*", "scripts*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

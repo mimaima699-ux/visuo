@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mack-visuo-tactile-reproduction"
+version = "0.1.0"
+description = "Reproduction of Mack et al. ICRA 2025 visuo-tactile pose fusion"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24,<3",
+  "scipy>=1.10,<2",
+  "trimesh>=4.0,<5",
+  "rtree>=1.2,<2",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+serial = ["pyserial>=3.5,<4"]
+
+[project.scripts]
+visuo = "visuo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["visuo*"]

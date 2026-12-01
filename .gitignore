@@ -1,0 +1,26 @@
+/.vscode/
+/Visuo/.vscode/
+/Visuo/.venv-foundationpose/
+/Visuo/.foundationpose-runtime/
+/Visuo/tests/_pytest_tmp/
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+
+# Local reference material and the vendor's packaged downloads
+/*.pdf
+/*.pptx
+/Paxini.zip
+/Vitac项目进展.md
+/Paxini/**/*.pdf
+/Paxini/**/*.docx
+/Paxini/**/*.xlsx
+/Paxini/**/*.jpg
+/Paxini/**/*.stp
+/Paxini/**/*.STEP
+/Paxini/**/*.exe

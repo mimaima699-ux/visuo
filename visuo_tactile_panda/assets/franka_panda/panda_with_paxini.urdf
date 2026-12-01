@@ -1,0 +1,349 @@
+<?xml version="1.0"?>
+<!--
+  Franka Emika Panda + 平行夹爪，指尖内侧安装 Paxini PX6AX GEN4 触觉阵列。
+  说明：本 URDF 为仿真用简化模型；视觉网格可后续替换为官方 mesh。
+  坐标系：与 Franka 官方约定一致，基座 z 朝上。
+-->
+<robot name="panda_with_paxini">
+
+  <!-- ==================== 材料 ==================== -->
+  <material name="panda_white">
+    <color rgba="1.0 1.0 1.0 1.0"/>
+  </material>
+  <material name="panda_grey">
+    <color rgba="0.6 0.6 0.6 1.0"/>
+  </material>
+  <material name="panda_black">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+  <material name="paxini_blue">
+    <color rgba="0.2 0.45 0.85 1.0"/>
+  </material>
+
+  <!-- ==================== 基座 ==================== -->
+  <link name="panda_link0">
+    <inertial>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <mass value="3.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.06" length="0.10"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.06" length="0.10"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== 连杆 1~7（简化圆柱近似） ==================== -->
+  <!-- Link1 -->
+  <joint name="panda_joint1" type="revolute">
+    <origin xyz="0 0 0.333" rpy="0 0 0"/>
+    <parent link="panda_link0"/>
+    <child link="panda_link1"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="87" velocity="2.175"/>
+  </joint>
+  <link name="panda_link1">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="2.7"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.05" length="0.12"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.05" length="0.12"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Link2 -->
+  <joint name="panda_joint2" type="revolute">
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 0"/>
+    <parent link="panda_link1"/>
+    <child link="panda_link2"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.7628" upper="1.7628" effort="87" velocity="2.175"/>
+  </joint>
+  <link name="panda_link2">
+    <inertial>
+      <origin xyz="0 -0.05 0" rpy="0 0 0"/>
+      <mass value="2.7"/>
+      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 -0.1 0" rpy="0 0 0"/>
+      <geometry><box size="0.08 0.25 0.08"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 -0.1 0" rpy="0 0 0"/>
+      <geometry><box size="0.08 0.25 0.08"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Link3 -->
+  <joint name="panda_joint3" type="revolute">
+    <origin xyz="0 -0.316 0" rpy="1.57079632679 0 0"/>
+    <parent link="panda_link2"/>
+    <child link="panda_link3"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="87" velocity="2.175"/>
+  </joint>
+  <link name="panda_link3">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="2.4"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.045" length="0.10"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.045" length="0.10"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Link4 -->
+  <joint name="panda_joint4" type="revolute">
+    <origin xyz="0.0825 0 0" rpy="1.57079632679 0 0"/>
+    <parent link="panda_link3"/>
+    <child link="panda_link4"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.0718" upper="-0.0698" effort="87" velocity="2.175"/>
+  </joint>
+  <link name="panda_link4">
+    <inertial>
+      <origin xyz="0 0.05 0" rpy="0 0 0"/>
+      <mass value="2.4"/>
+      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0.1 0" rpy="0 0 0"/>
+      <geometry><box size="0.07 0.22 0.07"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0.1 0" rpy="0 0 0"/>
+      <geometry><box size="0.07 0.22 0.07"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Link5 -->
+  <joint name="panda_joint5" type="revolute">
+    <origin xyz="-0.0825 0.384 0" rpy="-1.57079632679 0 0"/>
+    <parent link="panda_link4"/>
+    <child link="panda_link5"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="12" velocity="2.61"/>
+  </joint>
+  <link name="panda_link5">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="2.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.10"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.10"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Link6 -->
+  <joint name="panda_joint6" type="revolute">
+    <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+    <parent link="panda_link5"/>
+    <child link="panda_link6"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.0175" upper="3.7525" effort="12" velocity="2.61"/>
+  </joint>
+  <link name="panda_link6">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.8"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.008"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.08"/></geometry>
+      <material name="panda_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.08"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Link7 -->
+  <joint name="panda_joint7" type="revolute">
+    <origin xyz="0.088 0 0" rpy="1.57079632679 0 0"/>
+    <parent link="panda_link6"/>
+    <child link="panda_link7"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.8973" upper="2.8973" effort="12" velocity="2.61"/>
+  </joint>
+  <link name="panda_link7">
+    <inertial>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <mass value="0.7"/>
+      <inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.08"/></geometry>
+      <material name="panda_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.08"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== 手爪法兰 / hand ==================== -->
+  <joint name="panda_hand_joint" type="fixed">
+    <origin xyz="0 0 0.107" rpy="0 0 -0.785398163397"/>
+    <parent link="panda_link7"/>
+    <child link="panda_hand"/>
+  </joint>
+  <link name="panda_hand">
+    <inertial>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <mass value="0.73"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry><box size="0.08 0.12 0.08"/></geometry>
+      <material name="panda_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry><box size="0.08 0.12 0.08"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== 左指 ==================== -->
+  <joint name="panda_finger_joint1" type="prismatic">
+    <origin xyz="0 0 0.0584" rpy="0 0 0"/>
+    <parent link="panda_hand"/>
+    <child link="panda_leftfinger"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0.0" upper="0.04" effort="70" velocity="0.2"/>
+  </joint>
+  <link name="panda_leftfinger">
+    <inertial>
+      <origin xyz="0 0.015 0.03" rpy="0 0 0"/>
+      <mass value="0.015"/>
+      <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+    </inertial>
+    <visual>
+      <!-- 指体 -->
+      <origin xyz="0 0.015 0.03" rpy="0 0 0"/>
+      <geometry><box size="0.02 0.01 0.06"/></geometry>
+      <material name="panda_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0.015 0.03" rpy="0 0 0"/>
+      <geometry><box size="0.02 0.01 0.06"/></geometry>
+    </collision>
+  </link>
+
+  <!-- 左指内侧 Paxini PX6AX GEN4 传感器垫 -->
+  <!-- 主动区域约 22mm x 36mm x 4mm，贴在指尖朝向夹持方向的内表面 -->
+  <joint name="paxini_left_joint" type="fixed">
+    <!-- y 负向为夹持内侧（两指相对） -->
+    <origin xyz="0 0.008 0.035" rpy="0 0 0"/>
+    <parent link="panda_leftfinger"/>
+    <child link="paxini_left_pad"/>
+  </joint>
+  <link name="paxini_left_pad">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.022 0.004 0.036"/></geometry>
+      <material name="paxini_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.022 0.004 0.036"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== 右指 ==================== -->
+  <joint name="panda_finger_joint2" type="prismatic">
+    <origin xyz="0 0 0.0584" rpy="0 0 0"/>
+    <parent link="panda_hand"/>
+    <child link="panda_rightfinger"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="0.0" upper="0.04" effort="70" velocity="0.2"/>
+    <!-- 与左指 mimick：仿真中由控制器同步开合 -->
+    <mimic joint="panda_finger_joint1" multiplier="1" offset="0"/>
+  </joint>
+  <link name="panda_rightfinger">
+    <inertial>
+      <origin xyz="0 -0.015 0.03" rpy="0 0 0"/>
+      <mass value="0.015"/>
+      <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 -0.015 0.03" rpy="0 0 0"/>
+      <geometry><box size="0.02 0.01 0.06"/></geometry>
+      <material name="panda_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 -0.015 0.03" rpy="0 0 0"/>
+      <geometry><box size="0.02 0.01 0.06"/></geometry>
+    </collision>
+  </link>
+
+  <!-- 右指内侧 Paxini 传感器垫 -->
+  <joint name="paxini_right_joint" type="fixed">
+    <origin xyz="0 -0.008 0.035" rpy="0 0 0"/>
+    <parent link="panda_rightfinger"/>
+    <child link="paxini_right_pad"/>
+  </joint>
+  <link name="paxini_right_pad">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.022 0.004 0.036"/></geometry>
+      <material name="paxini_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.022 0.004 0.036"/></geometry>
+    </collision>
+  </link>
+
+  <!-- 末端 TCP（夹爪中心） -->
+  <joint name="panda_grasptarget_joint" type="fixed">
+    <origin xyz="0 0 0.105" rpy="0 0 0"/>
+    <parent link="panda_hand"/>
+    <child link="panda_grasptarget"/>
+  </joint>
+  <link name="panda_grasptarget"/>
+
+</robot>

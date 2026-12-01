@@ -1,0 +1,4 @@
+robot=fer
+ee=franka_hand
+urdf=D:\Mima\vitac\visuo_tactile_panda\assets\franka_panda\generated\fer_franka_hand_with_paxini.urdf
+official_root=D:\Mima\vitac\visuo_tactile_panda\assets\franka_panda\official_franka_description

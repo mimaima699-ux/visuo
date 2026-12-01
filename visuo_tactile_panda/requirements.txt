@@ -1,0 +1,25 @@
+# Core
+numpy>=1.24
+scipy>=1.11
+torch>=2.1
+trimesh>=4.0
+rtree>=1.0
+mesh-to-sdf>=0.0.14
+pybullet>=3.2.6
+matplotlib>=3.8
+tqdm>=4.66
+pyyaml>=6.0
+opencv-python>=4.8
+imageio-ffmpeg>=0.5
+xacro>=2.0
+
+# Isaac Sim is NOT pip-installable here — use Isaac Sim's python.bat / Isaac Lab.
+# Optional when running inside Isaac: isaacsim / omni.isaac.*
+
+# Dev / test
+pytest>=7.4
+pytest-cov>=4.1
+
+# Optional: Meta Theseus (often fails on Windows without SuiteSparse).
+# Without it the estimator uses the built-in PyTorch LM backend.
+# theseus-ai>=0.2.1

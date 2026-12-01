@@ -1,0 +1,66 @@
+# YCB 物体目录（仿真占位 / 基准物体）
+# 实际 CAD 可从 https://www.ycbbenchmarks.com/ 下载后放入 meshes/ 子目录
+# 若缺失 mesh，脚本会生成近似几何原语作为 SDF 源
+
+objects:
+  005_tomato_soup_can:
+    display_name: Tomato Soup Can
+    # 对称性：绕主轴旋转对称 → 使用 ADD-S
+    symmetric: true
+    # 近似几何（无 mesh 时回退）：圆柱
+    primitive:
+      type: cylinder
+      radius: 0.033
+      height: 0.1016
+    mesh: meshes/005_tomato_soup_can.obj
+    mass: 0.349
+
+  006_mustard_bottle:
+    display_name: Mustard Bottle
+    symmetric: false
+    primitive:
+      type: box
+      size: [0.05, 0.08, 0.175]
+    mesh: meshes/006_mustard_bottle.obj
+    mass: 0.603
+
+  025_mug:
+    display_name: Mug
+    symmetric: false
+    primitive:
+      type: cylinder
+      radius: 0.04
+      height: 0.08
+    mesh: meshes/025_mug.obj
+    mass: 0.118
+
+  011_banana:
+    display_name: Banana
+    symmetric: false
+    primitive:
+      type: box
+      size: [0.04, 0.04, 0.18]
+    mesh: meshes/011_banana.obj
+    mass: 0.066
+
+  003_cracker_box:
+    display_name: Cracker Box
+    symmetric: false
+    primitive:
+      type: box
+      size: [0.06, 0.158, 0.21]
+    mesh: meshes/003_cracker_box.obj
+    mass: 0.411
+
+  # 吊弦装配场景：线夹（主片+副片）为抓取目标，接触线/绞线/导流环/铜环线为障碍物
+  # 资产 assets/objects/dropper_1mm（scripts/prepare_clamp_assets.py 生成）
+  # 物体系：Z 朝上（圆环朝上），X=接触线方向，Y=线夹厚度（夹持闭合轴），原点=线夹质心
+  wire_clamp_1mm:
+    display_name: 接触线线夹组合（1mm间隙）
+    symmetric: false
+    primitive:
+      type: scene
+      scene: dropper_1mm
+      size: [0.0452, 0.0196, 0.0378]
+    mass: 0.12
+    grasp_axis: y

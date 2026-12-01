@@ -1,0 +1,67 @@
+# 默认仿真与因子图配置
+# In-Hand Visuo-Tactile 6D Pose Estimation (Mack et al. ICRA 2025 方法适配)
+
+simulation:
+  # isaac: NVIDIA Isaac Sim（推荐，高精度 PhysX + 官方 mesh）
+  # pybullet: 轻量开发后端（同样可加载官方 URDF）
+  backend: isaac
+  timestep: 0.002            # 更小步长提升接触稳定性
+  gravity: [0.0, 0.0, -9.81]
+  gui: false
+
+robot:
+  name: fer                  # 官方 FER（原 Panda）；亦支持 fr3
+  # 由 scripts/prepare_franka_assets.py 从 frankarobotics/franka_description 生成
+  urdf: assets/franka_panda/generated/fer_franka_hand_with_paxini.urdf
+  usd: assets/franka_panda/generated/fer_franka_hand_with_paxini.usd
+  joint_prefix: fer_         # 官方 xacro 默认前缀；旧简化模型用 panda_
+  base_position: [0.0, 0.0, 0.0]
+  # 桌面抓取预备姿态（官方 FER 运动学，EE 朝向台面附近）
+  home_joints: [0.0, -0.6, 0.0, -2.2, 0.0, 1.6, 0.785]
+  grasp_object_position: [0.50, 0.0, 0.10]
+
+tactile:
+  model: px6ax_gen4
+  # 每个指尖传感器主动区域 (米)
+  pad_size: [0.022, 0.036]   # 宽 x 高
+  pad_thickness: 0.004
+  # 触元网格间距 (米)，约 2mm
+  taxel_spacing: 0.002
+  contact_force_threshold: 0.05  # N，二值化阈值
+
+vision:
+  camera_position: [0.55, 0.0, 0.55]
+  camera_target: [0.45, 0.0, 0.15]
+  # 视觉位姿噪声 (平移 m / 旋转 rad)
+  translation_noise_std: 0.005
+  rotation_noise_std: 0.03
+  # 遮挡导致视觉丢弃的掩膜阈值
+  occlusion_dropout_threshold: 0.60
+
+estimator:
+  damping: 0.02              # LM 阻尼
+  max_iterations: 15
+  welsch_c: 1.0              # Welsch 鲁棒损失尺度
+  # 因子权重
+  weight_vis: 1.0
+  weight_tac: 10.0
+  weight_pen: 50.0
+  device: cuda               # cuda | cpu
+
+sdf:
+  resolution: 128
+  padding: 0.05              # SDF 包围盒外扩 (米)
+
+benchmark:
+  objects:
+    - 005_tomato_soup_can
+    - 006_mustard_bottle
+    - 025_mug
+    - 011_banana
+  methods:
+    - vis
+    - vis_pen
+    - vis_tac_pen
+  trajectory: grasp_and_rotate
+  num_steps: 120
+  output_dir: outputs/benchmark

@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.npz
+!assets/objects/sdf/.gitkeep
+outputs/
+*.png
+.DS_Store
+# Isaac USD ç¼“å­˜ï¼ˆå¯ç”± URDF å†ç”Ÿï¼‰
+assets/franka_panda/generated/*.usd
+assets/franka_panda/generated/*.usda
+assets/franka_panda/generated/*.usdc
+# ä¸´æ—¶ xacro å±•å¼€ç›®å½•
+**/franka_xacro_*/
+*.log
+.idea/
+.vscode/
+# stray build artifacts
+*.elf
+
+# ³¡¾° SDF Íø¸ñ£¨prepare_clamp_assets Éú³É£¬È±Ê§Ê±×Ô¶¯ÖØ½¨£©
+assets/objects/dropper_1mm/*.npy

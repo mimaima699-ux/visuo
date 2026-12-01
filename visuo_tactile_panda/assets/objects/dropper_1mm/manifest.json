@@ -1,0 +1,138 @@
+{
+  "source": "接触线线夹组合（1mm间隙）.glb",
+  "frame": "Z 朝上（GLB 绕 X +90°），原点=线夹质心，线夹厚度/夹持轴=Y，接触线沿 X",
+  "T_obj_from_glb": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      0.007526111789047718
+    ],
+    [
+      0.0,
+      6.123233995736766e-17,
+      -1.0,
+      1.734723475976807e-18
+    ],
+    [
+      0.0,
+      1.0,
+      6.123233995736766e-17,
+      0.0009599123150110279
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "grasp_axis": [
+    0.0,
+    1.0,
+    0.0
+  ],
+  "parts": [
+    {
+      "key": "clamp_main",
+      "name": "主片",
+      "role": "target",
+      "file": "clamp_main.ply",
+      "color": [
+        0.86,
+        0.56,
+        0.2
+      ],
+      "collide": false
+    },
+    {
+      "key": "clamp_aux",
+      "name": "副片",
+      "role": "target",
+      "file": "clamp_aux.ply",
+      "color": [
+        0.92,
+        0.66,
+        0.28
+      ],
+      "collide": false
+    },
+    {
+      "key": "contact_wire",
+      "name": "TB2809-2017 铜镁150接触线",
+      "role": "obstacle",
+      "file": "contact_wire.ply",
+      "color": [
+        0.62,
+        0.4,
+        0.25
+      ],
+      "collide": true
+    },
+    {
+      "key": "dropper_strand",
+      "name": "12B铜绞线.step",
+      "role": "obstacle",
+      "file": "dropper_strand.ply",
+      "color": [
+        0.75,
+        0.48,
+        0.3
+      ],
+      "collide": true
+    },
+    {
+      "key": "flow_ring",
+      "name": "导流环 .step",
+      "role": "obstacle",
+      "file": "flow_ring.ply",
+      "color": [
+        0.6,
+        0.62,
+        0.66
+      ],
+      "collide": true
+    },
+    {
+      "key": "copper_loop",
+      "name": "铜环线",
+      "role": "obstacle",
+      "file": "copper_loop.ply",
+      "color": [
+        0.78,
+        0.5,
+        0.32
+      ],
+      "collide": true
+    }
+  ],
+  "sdf": {
+    "target_pitch": 0.0005,
+    "target_margin": 0.012,
+    "obstacle_pitch": 0.002,
+    "obstacle_margin": 0.03,
+    "obstacle_half_extent": [
+      0.3,
+      0.15,
+      0.3
+    ]
+  },
+  "target_sdf": {
+    "file": "target_sdf.npy",
+    "origin": [
+      -0.03459999886155128,
+      -0.021750000201165676,
+      -0.03090004426240921
+    ],
+    "pitch": 0.0005
+  },
+  "obstacle_sdf": {
+    "file": "obstacle_sdf.npy",
+    "origin": [
+      -0.2779273527860642,
+      -0.04245445944368839,
+      -0.05722477354109287
+    ],
+    "pitch": 0.002
+  }
+}
