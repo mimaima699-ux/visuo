@@ -1,0 +1,46 @@
+panda_1_franka_state_controller:
+  type: franka_control/FrankaStateController
+  arm_id: $(arg arm_id_1)
+  publish_rate: 50  # [Hz]
+  joint_names:
+    - $(arg arm_id_1)_joint1
+    - $(arg arm_id_1)_joint2
+    - $(arg arm_id_1)_joint3
+    - $(arg arm_id_1)_joint4
+    - $(arg arm_id_1)_joint5
+    - $(arg arm_id_1)_joint6
+    - $(arg arm_id_1)_joint7
+
+panda_1_joint_impedance_tracking_controller_velocity:
+    type: franka_example_controllers/JointImpedanceTrackingControllerVelocity
+    arm_id: $(arg arm_id_1)
+    joint_names:
+        - $(arg arm_id_1)_joint1
+        - $(arg arm_id_1)_joint2
+        - $(arg arm_id_1)_joint3
+        - $(arg arm_id_1)_joint4
+        - $(arg arm_id_1)_joint5
+        - $(arg arm_id_1)_joint6
+        - $(arg arm_id_1)_joint7
+    k_gains:
+        - 600.0
+        - 600.0
+        - 600.0
+        - 600.0
+        - 250.0
+        - 150.0
+        - 50.0
+    d_gains:
+        - 30.0
+        - 30.0
+        - 30.0
+        - 12.0
+        - 12.0
+        - 12.0
+        - 6.0
+    radius: 0.1
+    acceleration_time: 2.0
+    vel_max: 0.15
+    publish_rate: 10.0
+    coriolis_factor: 1.0
+

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="arm_id" default="panda_1"/>
+  <arg name="robot_ip"/>
+  <!-- State and gripper only: no arm motion controller is spawned. -->
+  <group ns="$(arg arm_id)">
+    <include file="$(find franka_control)/launch/franka_control.launch">
+      <arg name="robot" value="panda"/>
+      <arg name="robot_ip" value="$(arg robot_ip)"/>
+      <arg name="arm_id" value="$(arg arm_id)"/>
+    </include>
+  </group>
+</launch>

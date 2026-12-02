@@ -1,0 +1,86 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="dual_arm_pick_and_place">
+  <!--initial view -->
+    <gui>
+  	<camera name="user_camera">
+ 	  <pose> 2.8 0.1 1.1 0 0.25 3.14159 </pose>
+ 	</camera>
+    </gui>
+
+    <!--A global light source-->
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <!--A ground plane-->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <!--A Table-->
+    <include>
+      <uri>model://table_with_objects</uri>
+      <name>table_front</name>
+      <pose>0.5 0 0 0 0 0</pose>
+      <static>1</static>
+    </include>
+    <include>
+      <uri>model://table1</uri>
+      <name>table_left</name>
+      <pose>0.15 -0.75 0 0 0 0</pose>
+      <static>1</static>
+    </include>
+    <include>
+      <uri>model://table1</uri>
+      <name>table_right</name>
+      <pose>0.15 0.75 0 0 0 0</pose>
+      <static>1</static>
+    </include>
+    <include>
+      <uri>model://tray_turquoise</uri>
+      <name>tray_left</name>
+      <pose>0.2 -0.75 0.2 0 0 0</pose>
+      <static>1</static>
+    </include>
+    <include>
+      <uri>model://tray_yellow</uri>
+      <name>tray_right</name>
+      <pose>0.2 0.75 0.2 0 0 0</pose>
+      <static>1</static>
+    </include>
+
+    <!-- Objects: a for panda_1, b for panda_2, c for both arms-->  
+    <include>
+      <uri>model://stone_turquoise</uri>
+      <name>object_a_1</name>
+      <pose>0.6 -0.1 0.2 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://stone_yellow</uri>
+      <name>object_b_1</name>
+      <pose>0.35 0.0 0.2 0 0 0</pose>
+    </include>
+    
+    <!-- Obstacles -->
+    <include>
+      <uri>model://construction_cone1</uri>
+      <name>construction_cone_left</name>
+      <pose>0.45 -0.6 0.2 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://construction_cone1</uri>
+      <name>construction_cone_right</name>
+      <pose>0.45 0.6 0.2 0 0 0</pose>
+    </include>  
+    <include>
+      <uri>model://obstacle_sphere</uri>
+      <name>obstacle_sphere_1</name>
+      <pose>0.8 -0.8 0.5 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://obstacle_sphere</uri>
+      <name>obstacle_sphere_2</name>
+      <pose>0.8 0.8 0.5 0 0 0</pose>
+    </include>
+  </world>
+</sdf>

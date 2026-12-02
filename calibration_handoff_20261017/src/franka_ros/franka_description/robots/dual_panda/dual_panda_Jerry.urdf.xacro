@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
+  <xacro:arg name="arm_id_1" default="panda_1" />
+  <xacro:arg name="arm_id_2" default="panda_2" />
+  
+  <xacro:include filename="$(find franka_description)/robots/dual_panda/franka_robot_Jerry.xacro"/>
+
+
+  <!-- Should a franka_gripper be mounted at the flange?" -->
+  <xacro:arg name="hand" default="false" />
+  <!-- Positional offset between $(arm_id)_hand -> $(arm_id)_hand_tcp [m]. Only used when hand:=true -->
+  <xacro:arg name="panda_1_tcp_xyz" default="0 0 0.1034" />
+  <xacro:arg name="panda_2_tcp_xyz" default="0 0 0.1034" />
+  <!-- Rotational offset between $(arm_id)_hand -> $(arm_id)_hand_tcp [rad]. Only used when hand:=true -->
+  <xacro:arg name="panda_1_tcp_rpy" default="0 0 0" />
+  <xacro:arg name="panda_2_tcp_rpy" default="0 0 0" />
+
+  <!-- Is the robot being simulated in gazebo?" -->
+  <xacro:arg name="gazebo" default="false" />
+  <!-- If `gazebo` arg is set, to which frame shall $(arm_id)_link0 be parented. Empty string for not fixing at all -->
+  <xacro:arg name="parent" default="world" />
+  <!-- If `gazebo` arg is set and `parent` not empty, what position offset between `parent` & $(arm_id)_link0 -->
+  <xacro:arg name="panda_1_xyz" default="0 0 0" />
+  <xacro:arg name="panda_2_xyz" default="0 0.9 0" />
+  <!-- If `gazebo` arg is set and `parent` not empty, what rotation offset between `parent` & $(arm_id)_link0 -->
+  <xacro:arg name="panda_1_rpy" default="0 0 0" />
+  <xacro:arg name="panda_2_rpy" default="0 0 0" />
+
+  <link name="world"/>
+
+  <xacro:franka_robot_Jerry arm_id="$(arg arm_id_1)"
+                      joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"
+                      hand="$(arg hand)"
+                      tcp_xyz="$(arg panda_1_tcp_xyz)"
+                      tcp_rpy="$(arg panda_1_tcp_rpy)"
+                      gazebo="$(arg gazebo)"
+                      parent="world"
+                      xyz="$(arg panda_1_xyz)"
+                      rpy="$(arg panda_1_rpy)">
+  </xacro:franka_robot_Jerry>
+
+  <xacro:franka_robot_Jerry arm_id="$(arg arm_id_2)"
+                      joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"
+                      hand="$(arg hand)"
+                      tcp_xyz="$(arg panda_2_tcp_xyz)"
+                      tcp_rpy="$(arg panda_2_tcp_rpy)"
+                      gazebo="$(arg gazebo)"
+                      parent="world"
+                      xyz="$(arg panda_2_xyz)"
+                      rpy="$(arg panda_2_rpy)">
+  </xacro:franka_robot_Jerry>
+  
+</robot>

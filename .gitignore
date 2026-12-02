@@ -24,3 +24,24 @@
 /Paxini/**/*.stp
 /Paxini/**/*.STEP
 /Paxini/**/*.exe
+
+# Local dependencies, caches and credentials
+/.deps/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.agents/
+.codex/
+.DS_Store
+__MACOSX/
+# ROS builds and local experimental captures
+/calibration_handoff_20261017/build/
+/calibration_handoff_20261017/devel/
+/calibration_handoff_20261017/logs/
+/calibration_handoff_20261017/results/*
+!/calibration_handoff_20261017/results/.gitkeep
+# Downloaded model weights and packaged vendor material
+/pose6d_share/models/*.pt
+/pose6d_share.zip

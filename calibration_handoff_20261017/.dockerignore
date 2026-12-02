@@ -1,0 +1,7 @@
+results
+build
+devel
+logs
+**/__pycache__
+**/*.pyc
+*.zip

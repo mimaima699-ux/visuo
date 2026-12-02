@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
+  <xacro:arg name="arm_id_1" default="panda_1" />
+  <xacro:arg name="arm_id_2" default="panda_2" />
+  
+  <xacro:include filename="$(find franka_description)/robots/common/utils.xacro" />
+  <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro"/>
+  <xacro:include filename="$(find franka_description)/robots/common/franka_hand.xacro"/>
+
+
+  <!-- Should a franka_gripper be mounted at the flange?" -->
+  <xacro:arg name="hand" default="false" />
+  <!-- Positional offset between $(arm_id)_hand -> $(arm_id)_hand_tcp [m]. Only used when hand:=true -->
+  <xacro:arg name="panda_1_tcp_xyz" default="0 0 0.1034" />
+  <xacro:arg name="panda_2_tcp_xyz" default="0 0 0.1034" />
+  <!-- Rotational offset between $(arm_id)_hand -> $(arm_id)_hand_tcp [rad]. Only used when hand:=true -->
+  <xacro:arg name="panda_1_tcp_rpy" default="0 0 0" />
+  <xacro:arg name="panda_2_tcp_rpy" default="0 0 0" />
+
+  <!-- Is the robot being simulated in gazebo?" -->
+  <xacro:arg name="gazebo" default="false" />
+  <!-- If `gazebo` arg is set, to which frame shall $(arm_id)_link0 be parented. Empty string for not fixing at all -->
+  <xacro:arg name="parent" default="world" />
+  <!-- If `gazebo` arg is set and `parent` not empty, what position offset between `parent` & $(arm_id)_link0 -->
+  <xacro:arg name="panda_1_xyz" default="0 0 0" />
+  <xacro:arg name="panda_2_xyz" default="0 1 0" />
+  <!-- If `gazebo` arg is set and `parent` not empty, what rotation offset between `parent` & $(arm_id)_link0 -->
+  <xacro:arg name="panda_1_rpy" default="0 0 0" />
+  <xacro:arg name="panda_2_rpy" default="0 0 0" />
+
+  <link name="world"/>
+
+  <!-- right arm with gripper -->
+  <xacro:franka_arm 
+    arm_id="$(arg arm_id_1)" 
+    connected_to="world" 
+    xyz="$(arg panda_1_xyz)" 
+    rpy="$(arg panda_1_rpy)"
+    gazebo="$(arg gazebo)" 
+    safety_distance="0.03" 
+    joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+  <xacro:if value="$(arg hand)">
+  <xacro:franka_hand 
+    arm_id="$(arg arm_id_1)" 
+    rpy="0 0 ${-pi/4}" 
+    tcp_xyz="$(arg panda_1_tcp_xyz)"
+    tcp_rpy="$(arg panda_1_tcp_rpy)"
+    connected_to="$(arg arm_id_1)_link8" 
+    gazebo="$(arg gazebo)" 
+    safety_distance="0.03" />
+  </xacro:if>
+
+    <!-- left arm with gripper -->
+  <xacro:franka_arm 
+    arm_id="$(arg arm_id_2)" 
+    connected_to="world" 
+    xyz="$(arg panda_2_xyz)" 
+    rpy="$(arg panda_2_rpy)"
+    gazebo="$(arg gazebo)" 
+    safety_distance="0.03" 
+    joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+    
+  <xacro:if value="$(arg hand)">
+  <xacro:franka_hand 
+    arm_id="$(arg arm_id_2)" 
+    rpy="0 0 ${-pi/4}" 
+    tcp_xyz="$(arg panda_2_tcp_xyz)"
+    tcp_rpy="$(arg panda_2_tcp_rpy)"
+    connected_to="$(arg arm_id_2)_link8" 
+    gazebo="$(arg gazebo)"  
+    safety_distance="0.03" />
+  </xacro:if>
+  
+    <!-- right arm joints control interface -->
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint1" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint2" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint3" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint4" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint5" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint6" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint7" transmission="hardware_interface/PositionJointInterface" />
+
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint1" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint2" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint3" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint4" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint5" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint6" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint7" transmission="hardware_interface/VelocityJointInterface" />
+     
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint1" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint2" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint3" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint4" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint5" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint6" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_joint7" transmission="hardware_interface/EffortJointInterface" />
+
+    <!-- left arm joints control interface -->
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint1" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint2" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint3" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint4" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint5" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint6" transmission="hardware_interface/PositionJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint7" transmission="hardware_interface/PositionJointInterface" />
+    
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint1" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint2" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint3" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint4" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint5" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint6" transmission="hardware_interface/VelocityJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint7" transmission="hardware_interface/VelocityJointInterface" />
+    
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint1" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint2" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint3" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint4" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint5" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint6" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_joint7" transmission="hardware_interface/EffortJointInterface" />
+  
+    <xacro:transmission-franka-state arm_id="$(arg arm_id_1)" />
+      <xacro:transmission-franka-model arm_id="$(arg arm_id_1)"
+         root="$(arg arm_id_1)joint1"
+         tip="$(arg arm_id_1)_joint8"
+       />  
+    <xacro:transmission-franka-state arm_id="$(arg arm_id_2)" />
+      <xacro:transmission-franka-model arm_id="$(arg arm_id_2)"
+         root="$(arg arm_id_2)_joint1"
+         tip="$(arg arm_id_2)_joint8"
+       />  
+  <xacro:if value="$(arg hand)">
+    <!-- right hand joints control interface -->
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_finger_joint1" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_finger_joint2" transmission="hardware_interface/EffortJointInterface" />
+
+    <!-- left hand joints control interface -->
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_finger_joint1" transmission="hardware_interface/EffortJointInterface" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_finger_joint2" transmission="hardware_interface/EffortJointInterface" />    
+  </xacro:if>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <controlPeriod>0.001</controlPeriod>
+      <robotSimType>franka_gazebo/FrankaHWSim</robotSimType>
+    </plugin>
+    <self_collide>true</self_collide>
+  </gazebo>
+  
+  
+</robot>

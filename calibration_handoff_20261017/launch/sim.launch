@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="arm_id" default="panda_1"/>
+  <arg name="rviz" default="true"/>
+  <arg name="headless" default="true"/>
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="paused" value="true"/>
+    <arg name="gui" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+  <group ns="$(arg arm_id)">
+    <include file="$(find franka_gazebo)/launch/robot.launch">
+      <arg name="gazebo" value="false"/>
+      <arg name="headless" value="$(arg headless)"/>
+      <arg name="robot" value="panda"/>
+      <arg name="arm_id" value="$(arg arm_id)"/>
+      <arg name="controller" value="joint_impedance_tracking_controller_velocity"/>
+      <arg name="rviz" value="false"/>
+    </include>
+  </group>
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz" output="screen"
+        args="-d /workspace/calibration_handoff/config/$(arg arm_id).rviz"/>
+</launch>

@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Gazebo & GUI Configuration -->
+  <arg name="gazebo"      default="true"  doc="Should the gazebo simulation be launched? Use false in case if you want to include this file and launch gazebo yourself" />
+  <arg name="headless"    default="false" doc="Should the gazebo GUI be launched?" />
+  <arg name="paused"      default="true"  doc="Should the simulation directly be stopped at 0s?" />
+  <arg name="world"       default="worlds/empty.world" doc="Filename to a SDF World for gazebo to use" />
+  <arg name="rviz"        default="true" doc="Should RVIz be launched?" />
+  
+  <!-- Robot Customization -->
+  <arg name="use_gripper" default="true"  doc="Should a franka hand be mounted on the flange?" />
+  <arg name="controller"  default="cartesian_impedance_example_controller"     doc="Which example controller should be started? (One of {cartesian_impedance,model,force,joint_position,joint_velocity}_example_controller)" />
+  <arg name="arm_id_1"     default="panda_1" doc="Name of the robot to spawn" />
+  <arg name="x1"           default="0"     doc="How far forward to place the base of the robot in [m]?" />
+  <arg name="y1"           default="0"     doc="How far leftwards to place the base of the robot in [m]?" />
+  <arg name="z1"           default="0"     doc="How far upwards to place the base of the robot in [m]?" />
+  <arg name="roll1"        default="0"     doc="How much to rotate the base of the robot around its X-axis in [rad]?" />
+  <arg name="pitch1"       default="0"     doc="How much to rotate the base of the robot around its Y-axis in [rad]?" />
+  <arg name="yaw1"         default="0"     doc="How much to rotate the base of the robot around its Z-axis in [rad]?" />
+  <arg name="initial_joint_positions1"
+       doc="Initial joint configuration of the panda. Specify as a list of name/value pairs in form of '-J [name-of-joint] [value-in-rad]'. Default is a 90 degree bend in the elbow"
+       default="-J $(arg arm_id_1)_joint1 0
+                -J $(arg arm_id_1)_joint2 -0.785398163
+                -J $(arg arm_id_1)_joint3 0
+                -J $(arg arm_id_1)_joint4 -2.35619449
+                -J $(arg arm_id_1)_joint5 0
+                -J $(arg arm_id_1)_joint6 1.57079632679
+                -J $(arg arm_id_1)_joint7 0.785398163397
+                -J $(arg arm_id_1)_finger_joint1 0.001
+                -J $(arg arm_id_1)_finger_joint2 0.001"
+       />
+  <arg name="arm_id_2"     default="panda_2" doc="Name of the robot to spawn" />
+  <arg name="x2"           default="0"     doc="How far forward to place the base of the robot in [m]?" />
+  <arg name="y2"           default="1"     doc="How far leftwards to place the base of the robot in [m]?" />
+  <arg name="z2"           default="0"     doc="How far upwards to place the base of the robot in [m]?" />
+  <arg name="roll2"        default="0"     doc="How much to rotate the base of the robot around its X-axis in [rad]?" />
+  <arg name="pitch2"       default="0"     doc="How much to rotate the base of the robot around its Y-axis in [rad]?" />
+  <arg name="yaw2"         default="0"     doc="How much to rotate the base of the robot around its Z-axis in [rad]?" />
+  <arg name="initial_joint_positions2"
+       doc="Initial joint configuration of the panda. Specify as a list of name/value pairs in form of '-J [name-of-joint] [value-in-rad]'. Default is a 90 degree bend in the elbow"
+       default="-J $(arg arm_id_2)_joint1 0
+                -J $(arg arm_id_2)_joint2 -0.785398163
+                -J $(arg arm_id_2)_joint3 0
+                -J $(arg arm_id_2)_joint4 -2.35619449
+                -J $(arg arm_id_2)_joint5 0
+                -J $(arg arm_id_2)_joint6 1.57079632679
+                -J $(arg arm_id_2)_joint7 0.785398163397
+                -J $(arg arm_id_2)_finger_joint1 0.001
+                -J $(arg arm_id_2)_finger_joint2 0.001"
+       />
+       
+  <!-- Launch Gazebo -->	
+  <include file="$(find gazebo_ros)/launch/empty_world.launch" if="$(arg gazebo)">
+    <arg name="world_name" value="$(arg world)"/>
+    <!-- Always start in paused mode, and only unpause when spawning the model -->
+    <arg name="paused" value="true"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <group ns="$(arg arm_id_1)">
+    <param name="tf_prefix" value = "$(arg arm_id_1)" />
+    <include file="$(find franka_gazebo)/launch/panda.launch">
+      <arg name="arm_id"     value="$(arg arm_id_1)" />
+      <arg name="use_gripper" value="$(arg use_gripper)" />
+      <arg name="controller" value="$(arg controller)" />
+      <arg name="x"          value="$(arg x1)" />
+      <arg name="y"          value="$(arg y1)" />
+      <arg name="z"          value="$(arg z1)" />
+      <arg name="roll"       value="$(arg roll1)" />
+      <arg name="pitch"      value="$(arg pitch1)" />
+      <arg name="yaw"        value="$(arg yaw1)" />
+      <arg name="rviz"       value="false" />
+      <arg name="gazebo"     value="false" />   
+      <arg name="paused"     value="true" />
+      <arg name="initial_joint_positions" value="$(arg initial_joint_positions1)" />
+    </include>
+  </group>
+
+  <group ns="$(arg arm_id_2)">
+    <param name="tf_prefix" value = "$(arg arm_id_2)" />
+    <include file="$(find franka_gazebo)/launch/panda.launch">
+      <arg name="arm_id"     value="$(arg arm_id_2)" />
+      <arg name="use_gripper" value="$(arg use_gripper)" />
+      <arg name="controller" value="$(arg controller)" />
+      <arg name="x"          value="$(arg x2)" />
+      <arg name="y"          value="$(arg y2)" />
+      <arg name="z"          value="$(arg z2)" />
+      <arg name="roll"       value="$(arg roll2)" />
+      <arg name="pitch"      value="$(arg pitch2)" />
+      <arg name="yaw"        value="$(arg yaw2)" />
+      <arg name="rviz"       value="false" />
+      <arg name="gazebo"     value="false" />   
+      <arg name="paused"     value="true" />
+      <arg name="initial_joint_positions" value="$(arg initial_joint_positions2)" />
+    </include>
+  </group>
+
+
+  <node pkg="rviz" type="rviz" name="rviz" output="screen" args="-f $(arg arm_id_1)_link0 -d $(find franka_example_controllers)/launch/rviz/franka_dual_description_with_marker_Jerry.rviz - -splash-screen $(find franka_visualization)/splash.png" if="$(arg rviz)"/>
+
+</launch>
