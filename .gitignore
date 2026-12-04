@@ -45,3 +45,13 @@ __MACOSX/
 # Downloaded model weights and packaged vendor material
 /pose6d_share/models/*.pt
 /pose6d_share.zip
+
+# Local camera, simulation and vision environments/data
+.isaac/
+.isaac-bootstrap/
+visuo_franka/.camera_deps/
+/pose6d_share/runtime/
+/pose6d_share/captures/
+*.pt
+*.pth
+*.onnx

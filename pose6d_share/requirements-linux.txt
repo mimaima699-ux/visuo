@@ -1,0 +1,12 @@
+# Python 3.11; torch/torchvision use https://download.pytorch.org/whl/cu128.
+# Install in an isolated Python environment; local CUDA directory layouts are not required.
+torch==2.7.1+cu128
+torchvision==0.22.1+cu128
+ultralytics==8.4.100
+ultralytics-thop==2.0.18
+open3d-cpu==0.20.0
+pyrealsense2==2.59.2.11152
+opencv-python==4.11.0.86
+numpy==1.26.4
+scipy==1.15.3
+Pillow>=11,<12

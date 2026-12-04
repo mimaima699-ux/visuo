@@ -3,14 +3,13 @@ Isaac Sim 启动引导（pip 安装的 isaacsim 5.x）。
 
 必须在任何 omni / pxr / isaacsim.core 导入之前调用 bootstrap_simulation_app()。
 
-Windows 注意：Isaac Sim 5.1 在较新的 NVIDIA 驱动（>580 分支，如 590+/610+/621）
-上默认 Vulkan 后端常会 access violation。此处默认强制 D3D12：
-  --/app/vulkan=false
+Linux 默认使用 Vulkan；Windows 保留原项目的 D3D12 默认值。
 """
 
 from __future__ import annotations
 
 import os
+import platform
 from typing import Any, Dict, List, Optional
 
 os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
@@ -23,33 +22,33 @@ def bootstrap_simulation_app(
     width: int = 1280,
     height: int = 720,
     experience: Optional[str] = None,
-    use_vulkan: bool = False,
+    use_vulkan: Optional[bool] = None,
 ) -> Any:
     """
     创建并缓存 SimulationApp 单例。
 
     Args:
         headless: 无窗口模式（Windows 上仍建议先用 GUI）
-        use_vulkan: True 使用 Vulkan；默认 False（D3D12，兼容新驱动）
+        use_vulkan: 未指定时 Linux 使用 Vulkan，Windows 使用 D3D12。
     """
     global _SIM_APP
     if _SIM_APP is not None:
         return _SIM_APP
+    if use_vulkan is None:
+        use_vulkan = platform.system() != "Windows"
 
     try:
         from isaacsim import SimulationApp
     except ImportError as e:
         raise ImportError(
-            "无法导入 isaacsim。请使用:\n"
-            "  conda activate E:\\envs\\env_isaacsim\n"
-            "或: powershell -File scripts\\install_isaacsim.ps1\n"
+            "无法导入 isaacsim。Linux 请用项目 visuo_franka/isaac.sh 启动，\n"
+            "并先运行 visuo_franka/install_isaac_linux.sh env 安装环境。\n"
+            "Windows 使用 scripts/install_isaacsim.ps1 创建的 Python 环境。\n"
             f"原始错误: {e}"
         ) from e
 
     extra_args: List[str] = [
-        # 关键点：新驱动下强制 D3D12，避免 rtx.scenedb Vulkan 崩溃
         f"--/app/vulkan={'true' if use_vulkan else 'false'}",
-        "--/rtx/verifyDriverVersion/enabled=false",
     ]
 
     config: Dict[str, Any] = {

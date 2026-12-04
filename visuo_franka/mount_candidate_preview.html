@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>触觉安装候选与接触点</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f9;--fg:#192635;--muted:#526274;--line:#d8dfe7;--pad:#65788d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:24px}h1{font-size:25px;margin:0 0 10px}p{line-height:1.65;margin:8px 0}.notice{background:#fff0cf;padding:12px 16px;border-radius:8px}.layout{display:grid;grid-template-columns:280px 1fr;gap:24px;margin-top:20px}label{display:block;margin:0 0 17px}input[type=range],select{width:100%;margin-top:6px}button,select{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--fg)}button{cursor:pointer}button[aria-pressed=true]{background:#253f5a;color:white}canvas{display:block;width:100%;height:470px;background:white;border-radius:8px;touch-action:none}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.legend{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}.dot{display:inline-block;border-radius:50%;width:10px;height:10px;margin-right:7px}.blue{background:#1d70c8}.orange{background:#de701d}.gray{background:#a7b3bf}details{margin-top:18px}li{line-height:1.65;margin-bottom:5px}.small{font-size:14px;color:var(--muted)}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 6px}code{font-size:14px}.scroll{overflow:auto}.counts{font-size:19px;margin:18px 0}.links{display:flex;gap:18px;flex-wrap:wrap}a{color:#1e5c9c}@media(max-width:760px){main{padding:15px}.layout{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{margin:0 0 8px}canvas{height:380px}}@media(max-width:420px){.controls{grid-template-columns:1fr}}
+</style>
+<main>
+<h1>触觉安装候选 · 真实接触数据回放</h1>
+<p class="notice"><strong>未标定，仅用于离线检查。</strong>点来自真实传感器记录，空间位置依赖下方安装假设。此页面不会连接或控制机器人，也不输出物体6D位姿。</p>
+<p class="counts" id="counts"></p>
+<div class="layout">
+<div class="controls">
+<label>机身底面 hand Z 假设：<output id="zvalue"></output> mm
+<input id="bodyz" type="range" min="35" max="80" step="0.5" value="58.4"></label>
+<label>闭合中面偏置假设：<output id="cvalue"></output> mm
+<input id="centre" type="range" min="-5" max="5" step="0.25" value="0"></label>
+<label>两侧合计偏移：<output id="ovalue"></output> mm
+<input id="offset" type="range" min="12" max="15.5" step="0.05" value="13.7028767"></label>
+<label>方正边朝向候选
+<select id="orientation"><option value="normal">厂家 +Y 朝机身（默认假设）</option><option value="reverse">厂家 +Y 朝外端（替代假设）</option></select></label>
+<label>模块与夹指方向候选
+<select id="side"><option value="normal">13在hand +Y，17在−Y</option><option value="swap">交换：13在−Y，17在+Y</option></select></label>
+<label><input type="checkbox" id="observations"> 显示全部重复接触记录</label>
+<div><button id="reset" type="button">恢复候选参数</button><p class="small">滑块范围用于观察假设的影响，不代表测量置信区间。浅色点为厂家135点位置，不是物体点云。</p></div>
+</div>
+<div>
+<div class="toolbar"><button type="button" id="iso" aria-pressed="true">立体</button><button type="button" id="top" aria-pressed="false">俯视 X–Y</button><button type="button" id="front" aria-pressed="false">侧视 Y–Z</button></div>
+<canvas id="scene" role="img" aria-label="两块触面和真实激活测点在假设基座坐标中的位置；可拖动旋转">触觉安装候选预览</canvas>
+<div class="legend"><span><i class="dot blue"></i>模块13</span><span><i class="dot orange"></i>模块17</span><span><i class="dot gray"></i>未激活测点</span></div>
+<p class="small">拖动旋转；滚轮缩放。单位mm，坐标相对本轮参考hand原点，轴方向与机器人基座一致。每个接触点使用其采样时的实际开口；触面参考图使用本轮末帧开口。</p>
+<p id="widths" class="small"></p>
+</div>
+</div>
+<h2 style="font-size:20px">每侧不同测点的代表位置（基座系mm，候选）</h2>
+<div class="scroll"><table><thead><tr><th>模块</th><th>串口索引 / 厂家编号候选</th><th>X</th><th>Y</th><th>Z</th><th>本帧开口</th></tr></thead><tbody id="points"></tbody></table></div>
+<p id="span"></p>
+<details open><summary>安装依据与未确定项</summary><ul id="assumptions"></ul></details>
+<details><summary>当前结果可以说明什么</summary><p>已确认两侧有真实分布力响应，可按安装假设计算触元中心的空间位置。重复响应不增加独立测点数；力的大小没有被当作压入距离。每侧两个点不足以证明物体形状或唯一位姿。</p><p>更改机身Z、闭合中面偏置和朝向可以看到模型变化，这些参数需要后续验证。原始采集、运行中的安装配置及保护参数均未修改。</p></details>
+<p class="links"><a href="mount_candidate.json">安装候选参数</a><a href="contact_replay_candidate.json">接触回放记录</a><a href="contacts_base_candidate.ply">4个代表测点PLY（米）</a></p>
+</main>
+<script id="mount-data" type="application/json">__MOUNT_DATA__</script>
+<script>
+(()=>{
+'use strict';
+const data=JSON.parse(document.getElementById('mount-data').textContent),model=data.model,report=data.report;
+const el=id=>document.getElementById(id),canvas=el('scene'),ctx=canvas.getContext('2d');
+const points=model.modules['13'].taxel_positions_m, xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),zs=points.map(p=>p[2]).sort((a,b)=>a-b);
+const xcentre=(Math.min(...xs)+Math.max(...xs))/2,zsurface=zs[Math.floor(zs.length/2)];
+const miny=Math.min(...ys),maxy=Math.max(...ys),col={'13':'#1d70c8','17':'#de701d'};
+function apply(t,p){return [0,1,2].map(i=>p.reduce((s,v,j)=>s+t[i][j]*v,t[i][3]));}
+const reference=report.reference_robot,h=report.reference_base_from_hand,origin=h.map(r=>r[3]).slice(0,3);
+function settings(){return {body:Number(el('bodyz').value)/1000,centre:Number(el('centre').value)/1000,offset:Number(el('offset').value)/1000,rev:el('orientation').value==='reverse',swap:el('side').value==='swap'};}
+function local(p,side,q,s){const ysign=s.rev?1:-1,xsign=side*ysign,edge=s.rev?maxy:miny;return [xsign*(p[0]-xcentre),side*(q-s.offset/2)+s.centre-side*(p[2]-zsurface),s.body+.063+ysign*(p[1]-edge)];}
+function transformed(record,s){const side=(record.module==='13'?1:-1)*(s.swap?-1:1),q=record.finger_position_m;
+ // Each record stores its own spatial result and width. Reconstruct its hand pose
+ // from the source robot frame serialized below instead of using current width.
+ const pose=robots.get(record.sequence);if(!pose)throw new Error('Missing per-sample pose');return apply(pose,local(record.point_sensor_m,side,q,s));}
+// Robot pose per sequence is serialized by the builder for exact replay.
+const robots=new Map(report.robot_frames.map(r=>[r.sequence,r.base_from_hand]));
+let yaw=-.75,pitch=.48,zoom=1,drag=null,view='iso';
+function project(p,w,hh){const v=p.map((x,i)=>(x-origin[i])*1000);let x,y,z;
+ if(view==='top'){[x,y,z]=[v[0],-v[1],v[2]];}else if(view==='front'){[x,y,z]=[v[1],-v[2],v[0]];}else{const u=Math.cos(yaw)*v[0]-Math.sin(yaw)*v[1],q=Math.sin(yaw)*v[0]+Math.cos(yaw)*v[1];x=u;y=Math.sin(pitch)*q-Math.cos(pitch)*(v[2]+95);z=Math.cos(pitch)*q+Math.sin(pitch)*v[2];}
+ if(view==='front')y-=105;
+ const scale=Math.min(w/100,hh/100)*zoom;return [w/2+x*scale,hh*.52+y*scale,z];}
+function line(a,b,color,width=1){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+function draw(){const box=canvas.getBoundingClientRect(),w=box.width,hh=box.height,ratio=window.devicePixelRatio||1;canvas.width=Math.round(w*ratio);canvas.height=Math.round(hh*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,hh);const s=settings();
+ el('zvalue').textContent=(s.body*1000).toFixed(1);el('cvalue').textContent=(s.centre*1000).toFixed(2);el('ovalue').textContent=(s.offset*1000).toFixed(2);
+ const world=[];
+ for(const key of ['13','17']){const side=(key==='13'?1:-1)*(s.swap?-1:1),q=reference.finger_positions_m[key==='13'?0:1];for(const p of points)world.push({p:apply(h,local(p,side,q,s)),color:col[key],r:2,alpha:.2});}
+ const contacts=(el('observations').checked?report.contact_records:report.strongest_per_taxel);
+ for(const record of contacts)world.push({p:transformed(record,s),color:col[record.module],r:el('observations').checked?3:6,alpha:el('observations').checked?.35:1,label:el('observations').checked?'':record.module+':'+record.taxel_index});
+ const projected=world.map(p=>({...p,q:project(p.p,w,hh)})).sort((a,b)=>a.q[2]-b.q[2]);
+ for(const p of projected){ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.q[0],p.q[1],p.r,0,2*Math.PI);ctx.fill();if(p.label){ctx.globalAlpha=1;ctx.font='13px system-ui';ctx.fillText(p.label,p.q[0]+9,p.q[1]-8);}}
+ ctx.globalAlpha=1;const axisOrigin=[origin[0]-.025,origin[1]-.025,origin[2]-.125],o=project(axisOrigin,w,hh);
+ for(const [i,label,color] of [[0,'base X','#bf3a43'],[1,'base Y','#27844b'],[2,'base Z','#315dcc']]){const tip=[...axisOrigin];tip[i]+=.012;const q=project(tip,w,hh);line(o,q,color,2);ctx.fillStyle=color;ctx.font='12px system-ui';ctx.fillText(label,q[0]+4,q[1]-3);}
+ const rows=report.strongest_per_taxel.map(r=>{const p=transformed(r,s).map(v=>(v*1000).toFixed(2));return `<tr><td>${r.module}</td><td>${r.taxel_index} / ${r.vendor_id_candidate}</td>${p.map(v=>'<td>'+v+'</td>').join('')}<td>${(r.width_m*1000).toFixed(3)} mm</td></tr>`;});el('points').innerHTML=rows.join('');
+}
+el('counts').textContent=`模块13：${report.per_module_distinct['13']}个不同测点 · 模块17：${report.per_module_distinct['17']}个不同测点 · ${report.candidate_record_count}条接触记录`;
+el('span').textContent=`同一触面36与60号测点按厂家候选坐标相距 ${report.within_module_36_60_span_mm['13'].toFixed(2)} mm。这个跨度不随刚体安装变换改变，需核对真实接触范围和编号映射。`;
+el('widths').textContent=`回放参考开口 ${(reference.width_m*1000).toFixed(3)} mm；最近只读快照开口 ${(report.current_snapshot.width_m*1000).toFixed(3)} mm（不混入历史回放）。`;
+for(const text of model.assumptions){const item=document.createElement('li');item.textContent=text;el('assumptions').appendChild(item);}
+for(const id of ['bodyz','centre','offset','orientation','side','observations'])el(id).addEventListener('input',draw);
+for(const id of ['iso','top','front'])el(id).addEventListener('click',()=>{view=id;for(const other of ['iso','top','front'])el(other).setAttribute('aria-pressed',String(other===id));draw();});
+el('reset').addEventListener('click',()=>{el('bodyz').value='58.4';el('centre').value='0';el('offset').value=String(model.parameters.combined_offset_m*1000);el('orientation').value='normal';el('side').value='normal';el('observations').checked=false;yaw=-.75;pitch=.48;zoom=1;draw();});
+canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];view='iso';for(const id of ['iso','top','front'])el(id).setAttribute('aria-pressed',String(id===view));draw();});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
+new ResizeObserver(draw).observe(canvas);draw();
+})();
+</script>
+</html>

@@ -74,7 +74,15 @@ def fit_cloud(cloud, mesh, max_candidates=5):
     model_center,model_axes=principal_axes(sampled)
     scale=max(float(max(mesh.extents)),0.01)
     model_radius=float(np.linalg.norm(mesh.bounds[1]-mesh.bounds[0]))
-    proximity=trimesh.proximity.ProximityQuery(mesh)
+    # trimesh uses absolute tolerances. Query in millimeters so small CAD
+    # triangles are not spuriously treated as degenerate at meter scale.
+    query_mesh=mesh.copy()
+    query_mesh.apply_scale(1000.)
+    proximity=trimesh.proximity.ProximityQuery(query_mesh)
+
+    def surface(local):
+        nearest,d,face=proximity.on_surface(local*1000.)
+        return nearest*.001,d*.001,face
 
     def pose_of(x):
         r=Rotation.from_rotvec(x[3:]).as_matrix()
@@ -85,7 +93,7 @@ def fit_cloud(cloud, mesh, max_candidates=5):
     def residual(x):
         r,t=pose_of(x)
         local=(points-t)@r
-        _,d,_=proximity.on_surface(local)
+        _,d,_=surface(local)
         return d/scale
 
     candidates=[]
@@ -98,7 +106,7 @@ def fit_cloud(cloud, mesh, max_candidates=5):
         r,t=pose_of(fit.x)
         pose=np.eye(4);pose[:3,:3]=r;pose[:3,3]=t
         local=(points-t)@r
-        nearest,d,face=proximity.on_surface(local)
+        nearest,d,face=surface(local)
         normals=mesh.face_normals[face]@r.T
         # Local point-to-plane Jacobian, rotational columns normalized by size.
         jac=np.column_stack((normals,np.cross(points-center,normals)/scale))

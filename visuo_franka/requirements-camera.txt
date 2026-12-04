@@ -1,0 +1,3 @@
+# Install with --target visuo_franka/.camera_deps --no-deps.
+# NumPy/OpenCV/SciPy come from the existing project/system environment.
+pyrealsense2==2.59.2.11152

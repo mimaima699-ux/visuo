@@ -26,6 +26,8 @@ with open(os.environ['DOCKER_CALLS'], 'a') as f:
 if args[0] == 'inspect':
     if '{{.State.Running}}' in args: print('true')
     else: print('{"Status":"exited","ExitCode":1}')
+elif args[:2] == ['image', 'inspect'] and args[2] == 'calibration-handoff:active-touch':
+    sys.exit(0 if os.environ.get('FAKE_ACTIVE_IMAGE', '1') == '1' else 1)
 elif args[0] == 'container':
     sys.exit(1)
 elif args[0] == 'logs':
@@ -56,17 +58,20 @@ def test_return_home_preserves_exit_code_and_captures_crash_logs(tmp_path, exit_
         assert json.loads(states[0].read_text())['ExitCode'] == 1
 
 
+@pytest.mark.parametrize('active_image', [True, False])
 @pytest.mark.parametrize('ready_code', [0, 1])
-def test_connection_wait_failure_is_reported_without_motion(tmp_path, ready_code):
+def test_connection_wait_failure_is_reported_without_motion(tmp_path, ready_code, active_image):
     root, env = shell_workspace(tmp_path, 'connect_robot.sh')
     env['FAKE_READY_CODE'] = str(ready_code)
+    env['FAKE_ACTIVE_IMAGE'] = '1' if active_image else '0'
     run = subprocess.run(['bash', str(root / 'visuo_franka/connect_robot.sh')],
                          env=env, text=True, capture_output=True)
     assert run.returncode == (5 if ready_code else 0)
     calls = [json.loads(line) for line in Path(env['DOCKER_CALLS']).read_text().splitlines()]
     launch = next(c for c in calls if c[0] == 'run')
     assert '--rm' not in launch
-    assert 'calibration-handoff:control-fix' in launch
+    expected_image = 'calibration-handoff:active-touch' if active_image else 'calibration-handoff:control-fix'
+    assert expected_image in launch
     assert launch[-3].endswith('tactile_probe.launch')
     assert not any('return_home.py' in ' '.join(c) for c in calls)
     if ready_code:

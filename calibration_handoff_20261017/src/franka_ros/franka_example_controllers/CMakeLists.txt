@@ -19,6 +19,7 @@ find_package(catkin REQUIRED COMPONENTS
   message_generation
   pluginlib
   realtime_tools
+  std_msgs
   roscpp
   rospy
   urdf
@@ -66,6 +67,7 @@ catkin_package(
   message_runtime
   pluginlib
   realtime_tools
+  std_msgs
   roscpp
   urdf
   visualization_msgs
@@ -81,6 +83,7 @@ add_library(franka_example_controllers
   src/model_example_controller.cpp
   src/joint_impedance_example_controller.cpp
   src/cartesian_impedance_example_controller.cpp
+  src/tactile_press_controller.cpp
   src/force_example_controller.cpp
   src/dual_arm_cartesian_impedance_example_controller.cpp
   src/dual_arm_joint_impedance_tracking_controller.cpp

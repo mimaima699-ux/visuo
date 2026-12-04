@@ -1,0 +1,6 @@
+ultralytics==8.4.222
+open3d==0.20.0
+pyrealsense2>=2.59,<2.60
+opencv-python>=4.10
+numpy>=2.0,<3
+Pillow>=11,<14

@@ -74,4 +74,7 @@
 
   <!-- *******************************-->
   
+  <class name="franka_example_controllers/TactilePressController" type="franka_example_controllers::TactilePressController" base_class_type="controller_interface::ControllerBase">
+    <description>Bounded Cartesian tactile probe with latched travel, wrench, velocity and heartbeat guards.</description>
+  </class>
 </library>

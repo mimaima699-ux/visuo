@@ -20,6 +20,9 @@ fi
 if "${docker_cmd[@]}" image inspect calibration-handoff:control-fix >/dev/null 2>&1; then
   image_name='calibration-handoff:control-fix'
 fi
+if "${docker_cmd[@]}" image inspect calibration-handoff:active-touch >/dev/null 2>&1; then
+  image_name='calibration-handoff:active-touch'
+fi
 if ! "${docker_cmd[@]}" image inspect "${image_name}" >/dev/null 2>&1; then
   echo "未找到镜像 ${image_name}；尚未启动机器人连接。" >&2
   echo '完整镜像需要较多磁盘空间；请先检查 df -h，或使用已配置 Noetic/libfranka 0.9.2 的控制电脑。' >&2
