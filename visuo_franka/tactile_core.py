@@ -129,6 +129,16 @@ def validate_packet(packet, now=None, max_age=0.35, expected_session=None):
     expected = {"13", "17"}
     if set(packet.get("modules", {})) != expected or set(packet.get("detection", {})) != expected:
         raise RuntimeError("触觉模块数据不完整")
+    binding = packet.get('module_binding')
+    if binding is not None:
+        from tactile_binding import validate_binding
+        try:
+            validate_binding(binding)
+            if any(type(packet['modules'][key].get('source_module_id')) is not int or
+                   packet['modules'][key]['source_module_id'] != binding[key] for key in expected):
+                raise ValueError('实际数据源接口与逻辑侧映射不符')
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
     for key in expected:
         force_arrays(packet["modules"][key])
         item = packet["detection"][key]
@@ -156,7 +166,8 @@ def read_tactile(path, now=None, max_age=0.35, expected_session=None):
     event = packet["stop_event"]
     if event is not None:
         saved = validate_packet(event["tactile"], now, None, packet["session_id"])
-        if saved["sequence"] > packet["sequence"] or contact_reason(saved) != event["reason"] or not event["reason"]:
+        if (saved["sequence"] > packet["sequence"] or contact_reason(saved) != event["reason"] or
+                not event["reason"] or saved.get('module_binding') != packet.get('module_binding')):
             raise RuntimeError("锁存接触事件无效")
     return packet
 

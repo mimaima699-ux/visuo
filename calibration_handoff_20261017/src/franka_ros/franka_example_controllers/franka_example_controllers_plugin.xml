@@ -77,4 +77,7 @@
   <class name="franka_example_controllers/TactilePressController" type="franka_example_controllers::TactilePressController" base_class_type="controller_interface::ControllerBase">
     <description>Bounded Cartesian tactile probe with latched travel, wrench, velocity and heartbeat guards.</description>
   </class>
+  <class name="franka_example_controllers/TactileHoldReview" type="franka_example_controllers::TactileHoldReview" base_class_type="controller_interface::ControllerBase">
+    <description>Review recorded torque references with the robot model, without commanding joints.</description>
+  </class>
 </library>

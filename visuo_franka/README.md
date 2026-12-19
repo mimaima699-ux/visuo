@@ -1,10 +1,10 @@
 # Franka Panda 接入
 
-本目录提供 ROS Noetic 接口、PaXini GEN3 采集与触觉处理。原有算法在仓库根目录 `Visuo/`，Panda 运动学在 `visuo_tactile_panda/`。
+本目录提供 ROS Noetic 接口、PaXini 采集与触觉处理。原有算法在仓库根目录 `Visuo/`，Panda 运动学在 `visuo_tactile_panda/`。当前工作见[固定开口多位置主动触觉](FIXED_APERTURE.md)。
 
 ## 安装与离线验证
 
-在仓库根目录使用宿主机 Python >=3.10：
+在仓库根目录使用宿主机 Python >=3.10。控制器单元测试还需 g++ 和 Eigen 3（Ubuntu：`libeigen3-dev`）。需要历史实机记录或特定现场脚本的测试在缺少对应文件时跳过。
 
 ```bash
 bash visuo_franka/setup.sh
@@ -16,7 +16,7 @@ bash visuo_franka/setup.sh
 
 ## 入口
 
-- `tactile_capture.py`：采集模块13/17的三轴力与二值接触。
+- `tactile_capture.py`：采集两侧三轴力与二值接触。`tactile_binding.py` 将实际端口映射到逻辑侧 13/17，检查固件和每侧 135 个测点。换接口后需独立核对物理侧。
 - `tactile_dashboard.sh`：本地实时网页；通过同设备互斥锁与采集器共享数据。运行 `bash visuo_franka/tactile_dashboard.sh --help` 查看选项。
 - `gripper_probe.py`、`probe_once.sh`、`probe_until_contact.sh`：触觉监测与有界闭合，任意一侧接触或数据异常时停止。默认入口预检，明确传入 `--execute` 才执行。
 - `release_gripper.py`、`return_home.py`、`ros_bridge.py`：夹爪释放、回位与轨迹接口。

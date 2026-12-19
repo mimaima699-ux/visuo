@@ -129,24 +129,28 @@ def test_latch_preserves_transient_contact_and_exact_robot_snapshot(tmp_path):
     assert got["stop_event"]["tactile"]["robot"] == pulse["robot"]
 
 
-def test_capture_reads_real_protocol_and_all_135_taxels():
+@pytest.mark.parametrize('module_ids', [(13, 17), (5, 9)])
+def test_capture_reads_real_protocol_and_all_135_taxels(module_ids):
     from visuo.paxini_gen3_high_speed import REG_RESULTANT_FORCE_BASE, RESULTANT_FORCE_BYTES
     class Board:
         def __init__(self):
             self.calls = []
         def read_register(self, register, length):
             self.calls.append((register, length))
-            return bytes([255, 0, 2, 0, 3, 0])
-        def read_distributed_forces(self, index, count):
-            self.calls.append((index, count))
-            return [(0, 0, 0)] * count
+            return bytes([255, 255, 2, 0, 3, 0]) if length == 6 else bytes(length)
     board = Board()
-    started, finished, modules = tactile_capture.sample_board(board, {13: 135, 17: 135})
+    a, b = module_ids
+    started, finished, modules = tactile_capture.sample_board(board, {i: 135 for i in module_ids})
     assert finished >= started
-    assert board.calls == [(REG_RESULTANT_FORCE_BASE + 13 * RESULTANT_FORCE_BYTES, 6), (13, 135),
-                           (REG_RESULTANT_FORCE_BASE + 17 * RESULTANT_FORCE_BYTES, 6), (17, 135)]
-    np.testing.assert_allclose(modules["13"]["resultant_force_n"], [-0.1, 0.2, 0.3])
-    assert len(modules["17"]["distributed_force_n"]) == 135
+    assert board.calls == [(REG_RESULTANT_FORCE_BASE + a * RESULTANT_FORCE_BYTES, 6), (0x1000+a*512, 405),
+                           (REG_RESULTANT_FORCE_BASE + b * RESULTANT_FORCE_BYTES, 6), (0x1000+b*512, 405)]
+    np.testing.assert_allclose(modules[str(a)]["resultant_force_n"], [-0.1, 0.2, 0.3])
+    assert len(modules[str(b)]["distributed_force_n"]) == 135
+    raw = modules[str(a)]['raw_registers']
+    assert raw['resultant_payload_hex'] == 'ffff02000300'
+    assert bytes.fromhex(raw['distributed_payload_hex']) == bytes(405)
+    assert started <= raw['resultant_started_monotonic_s'] <= raw['resultant_finished_monotonic_s']
+    assert raw['resultant_finished_monotonic_s'] <= raw['distributed_finished_monotonic_s'] <= finished
 
 
 def test_capture_logs_real_samples_and_marks_disconnect(tmp_path, monkeypatch):
@@ -187,9 +191,7 @@ def test_saturated_capture_preserves_module_and_raw_failed_sample(tmp_path, monk
             return dict(module_indices=[13, 17], firmware="test", modules=[
                 dict(index=i, point_count=135) for i in (13, 17)])
         def read_register(self, register, length):
-            return bytes([0, 0, 0, 0, 255, 0])
-        def read_distributed_forces(self, index, count):
-            return [(0, 0, 0)] * count
+            return bytes([0, 0, 0, 0, 255, 0]) if length == 6 else bytes(length)
     monkeypatch.setattr(driver, "Gen3HighSpeedBoard", Board)
     directory = tmp_path / "saturated"
     args = SimpleNamespace(output=directory, port="FAKE", baudrate=921600, baseline_frames=5,
@@ -199,7 +201,26 @@ def test_saturated_capture_preserves_module_and_raw_failed_sample(tmp_path, monk
     failed = json.loads((directory / "invalid_sample.json").read_text())
     assert failed["module_id"] == 13
     assert failed["module"]["resultant_force_n"][2] == 25.5
+    assert failed['module']['raw_registers']['resultant_payload_hex'] == '00000000ff00'
     assert json.loads((directory / "latest.json").read_text())["status"] == "error"
+
+
+def test_control_publication_precedes_slow_history_write_and_preserves_sample_age(tmp_path, monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr(tactile_capture.time, 'monotonic', clock)
+    value = packet(stamp=clock())
+    path = tmp_path/'latest.json'
+    class SlowHistory:
+        def write(self, text):
+            current = read_tactile(path, now=clock())
+            assert current['sequence'] == value['sequence']
+            assert current['sample_finished_monotonic_s'] == value['sample_finished_monotonic_s']
+            clock.sleep(.4)
+        def flush(self):pass
+    diagnostic = tactile_capture.publish_sample(path, SlowHistory(), value)
+    assert diagnostic['history_finished_monotonic_s']-diagnostic['publish_finished_monotonic_s'] == pytest.approx(.4)
+    with pytest.raises(RuntimeError, match='数据年龄超限'):
+        read_tactile(path, now=clock())
 
 
 class Clock:

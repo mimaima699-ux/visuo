@@ -14,15 +14,22 @@ import uuid
 import numpy as np
 
 from sensor_access import sensor_lock
+from tactile_binding import validate_binding, logical_modules
 from tactile_capture import sample_board
-from tactile_core import force_arrays, validate_packet
+from tactile_core import ContactProcessor, force_arrays, validate_packet
+from tactile_diagnostic_capture import SCHEMA as DIAGNOSTIC_SCHEMA, validate_display_packet, module_ids_for_display
 
 WEB = Path(__file__).with_name('web')
 
 
-def display_sample(packet, baseline=None):
+def display_sample(packet, baseline=None, allow_missing=False):
     modules = {}
-    for key in ('13', '17'):
+    ids = module_ids_for_display(packet.get('module_ids', [13, 17]))
+    binding = packet.get('module_binding', {str(i): i for i in ids})
+    for key in (str(i) for i in ids):
+        if allow_missing and key not in packet['modules']:
+            modules[str(binding[key])] = None
+            continue
         points, resultant = force_arrays(packet['modules'][key])
         zero = None if baseline is None else baseline.get(key)
         delta, force_delta = None, None
@@ -32,20 +39,21 @@ def display_sample(packet, baseline=None):
                 raise ValueError('空载基线维度或数值无效')
             delta, force_delta = (points-p0).tolist(), (resultant-r0).tolist()
         detection = packet.get('detection', {}).get(key)
-        modules[key] = dict(raw_n=points.tolist(), delta_n=delta, resultant_raw_n=resultant.tolist(),
+        modules[str(binding[key])] = dict(raw_n=points.tolist(), delta_n=delta, resultant_raw_n=resultant.tolist(),
                             resultant_delta_n=force_delta, detection=detection)
     robot = packet.get('robot')
     event = packet.get('stop_event')
     return dict(session_id=packet['session_id'], sequence=packet['sequence'],
                 started=packet['sample_started_monotonic_s'], finished=packet['sample_finished_monotonic_s'],
-                timestamp_s=packet.get('timestamp_s'), modules=modules,
+                timestamp_s=packet.get('timestamp_s'), modules=modules, module_ids=sorted(binding.values()),
                 width_mm=None if robot is None else robot['width_m']*1000,
                 last_contact=None if event is None else dict(reason=event['reason'],
                     sequence=event['tactile']['sequence'], timestamp_s=event['tactile'].get('timestamp_s')))
 
 
 class Dashboard:
-    def __init__(self, results, port='/dev/ttyACM0', follow_only=False, clock=time.monotonic):
+    def __init__(self, results, port='/dev/ttyACM0', follow_only=False, clock=time.monotonic,
+                 idle_baseline=None):
         self.results, self.port, self.follow_only, self.clock = Path(results), port, follow_only, clock
         self.lock = threading.Lock()
         self.value = dict(status='waiting', message='等待传感器或采集会话', sample=None,
@@ -55,10 +63,21 @@ class Dashboard:
         self.baseline_key, self.baseline = None, None
         self.raw_session, self.raw_sequence = 'raw-'+uuid.uuid4().hex, 0
         self.board, self.counts = None, None
+        self.idle_baseline = idle_baseline
+        self.idle_detector = None
+        if idle_baseline is not None:
+            saved = json.loads(Path(idle_baseline).read_text())
+            if saved.get('control_eligible') is False:
+                raise ValueError('不能以人工诊断参考作为空载零点')
+            self.idle_binding = validate_binding(saved['module_binding'])
+            self.idle_hardware = saved['hardware']
+            self.idle_detector = ContactProcessor(saved['baseline_raw'], minimum_on_n=.3)
 
     def find_latest(self):
         if self.clock()-self.scan_at >= 0.8:
-            paths = list(self.results.glob('*/tactile/latest.json')) + list(self.results.glob('*/latest.json'))
+            paths = (list(self.results.glob('*/tactile/latest.json')) +
+                     list(self.results.glob('*/*/tactile/latest.json')) +
+                     list(self.results.glob('*/latest.json')))
             candidates = []
             for path in paths:
                 try:
@@ -77,7 +96,7 @@ class Dashboard:
             if previous is None or (previous['session_id'], previous['sequence']) != (sample['session_id'], sample['sequence']):
                 self.history.append(dict(t=sample['finished'], values={key: float(np.linalg.norm(
                     m['resultant_delta_n'] if m['resultant_delta_n'] is not None else m['resultant_raw_n']))
-                    for key, m in sample['modules'].items()}))
+                    for key, m in sample['modules'].items() if m is not None}))
             self.value = dict(status='live', message='正在更新', sample=sample, source=source,
                               source_path=None if path is None else str(path), session_id=sample['session_id'],
                               history=list(self.history))
@@ -94,6 +113,22 @@ class Dashboard:
             try:
                 packet = json.loads(path.read_text(encoding='utf-8'))
                 file_status = packet.get('status')
+                if packet.get('schema') == DIAGNOSTIC_SCHEMA:
+                    try:
+                        validate_display_packet(packet, self.clock(), allow_partial=True)
+                        key = (str(path), packet['session_id'])
+                        if key != self.baseline_key:
+                            base = json.loads(path.with_name('baseline.json').read_text(encoding='utf-8'))
+                            if base['session_id'] != packet['session_id']:
+                                raise ValueError('诊断帧和比较基线不属于同一会话')
+                            self.baseline, self.baseline_key = base['baseline'], key
+                        self.publish(display_sample(packet, self.baseline, allow_missing=True), 'diagnostic', path)
+                        if packet['module_errors']:
+                            self.unavailable('partial' if packet['modules'] else 'error', packet['error'], path)
+                    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+                        status = file_status if file_status in ('calibrating', 'stopped') else 'error'
+                        self.unavailable(status, str(exc), path)
+                    return  # Never hide invalid diagnostic data by falling back to serial.
                 if file_status == 'ready':
                     validate_packet(packet, now=self.clock())
                     key = (str(path), packet['session_id'])
@@ -115,17 +150,30 @@ class Dashboard:
             with sensor_lock(self.port):
                 if self.board is None:
                     from visuo.paxini_gen3_high_speed import Gen3HighSpeedBoard
-                    self.board = Gen3HighSpeedBoard(self.port, timeout_s=0.2)
-                    meta = self.board.read_snapshot()
+                    board = Gen3HighSpeedBoard(self.port, timeout_s=0.2)
+                    meta = board.read_snapshot()
                     counts = {m['index']:m['point_count'] for m in meta['modules']}
-                    if meta['module_indices'] != [13,17] or any(counts.get(i) != 135 for i in (13,17)):
-                        raise ValueError('需要模块13/17，各135测点')
-                    self.counts = counts
+                    ids = module_ids_for_display(meta['module_indices'])
+                    if counts != {i: 135 for i in ids}:
+                        raise ValueError('需要两个实际模块，各135测点')
+                    if self.idle_detector is not None and (
+                            sorted(self.idle_binding.values()) != sorted(ids) or
+                            any(meta[k] != self.idle_hardware[k] for k in ('firmware', 'data_type', 'module_indices'))):
+                        raise ValueError('当前触觉硬件与显示零点不符')
+                    self.board, self.counts = board, counts
                 started, finished, modules = sample_board(self.board, self.counts)
             self.raw_sequence += 1
-            self.publish(display_sample(dict(session_id=self.raw_session, sequence=self.raw_sequence,
+            packet = dict(session_id=self.raw_session, sequence=self.raw_sequence,
                 timestamp_s=time.time(), sample_started_monotonic_s=started,
-                sample_finished_monotonic_s=finished, modules=modules)), 'sensor')
+                sample_finished_monotonic_s=finished, modules=modules, module_ids=sorted(self.counts))
+            if self.idle_detector is None:
+                self.publish(display_sample(packet), 'sensor')
+            else:
+                bound = logical_modules(modules, self.idle_binding)
+                packet.update(module_ids=[13, 17], module_binding=self.idle_binding,
+                              modules=bound, detection=self.idle_detector.process(bound))
+                self.publish(display_sample(packet, self.idle_detector.baseline),
+                             'sensor_zeroed', self.idle_baseline)
         except RuntimeError as exc:
             self.unavailable('calibrating' if file_status == 'calibrating' else 'waiting',
                              file_error or str(exc), path)
@@ -141,7 +189,7 @@ class Dashboard:
         if sample is not None:
             age = self.clock()-sample['finished']
             value['age_s'] = age
-            if value['status'] == 'live' and (age > 0.7 or age < -0.05):
+            if value['status'] in ('live', 'partial') and (age > 0.7 or age < -0.05):
                 value.update(status='stale', message='数据未更新，当前画面为最后一帧')
             value['sample_duration_s'] = sample['finished']-sample['started']
             history = value['history']
@@ -191,13 +239,14 @@ def main():
     parser = argparse.ArgumentParser(description='真实 GEN3 力点阵网页，只读，不控制机器人或设置零点')
     parser.add_argument('--port', default='/dev/ttyACM0')
     parser.add_argument('--http-port', type=int, default=8765)
+    parser.add_argument('--idle-baseline', type=Path, help='独立显示使用明确指定的空载基线，采集时仍跟随该次采集')
     parser.add_argument('--results', type=Path, default=Path(__file__).resolve().parents[1]/'calibration_handoff_20261017/results')
     parser.add_argument('--follow-only', action='store_true', help='仅跟随采集文件，不访问串口')
     args = parser.parse_args()
     if not 1 <= args.http_port <= 65535:
         parser.error('网页端口范围1–65535')
     stop = threading.Event()
-    dashboard = Dashboard(args.results, args.port, args.follow_only)
+    dashboard = Dashboard(args.results, args.port, args.follow_only, idle_baseline=args.idle_baseline)
     try:
         server = ThreadingHTTPServer(('127.0.0.1', args.http_port), handler(dashboard))
     except OSError as exc:
@@ -208,7 +257,7 @@ def main():
         raise KeyboardInterrupt()
     signal.signal(signal.SIGTERM, terminate)
     print('触觉点阵网页：http://127.0.0.1:{}/ （Ctrl+C停止）'.format(server.server_port), flush=True)
-    print('独立查看显示原始力；探测时自动共享采集帧。不会归零或发送机器人命令。', flush=True)
+    print('独立显示参考：{}。探测时自动共享采集帧。'.format(args.idle_baseline or '原始读数'), flush=True)
     try:
         server.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:

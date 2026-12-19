@@ -14,7 +14,7 @@ from gripper_probe import RobotMonitor
 from return_home import check_realtime_config
 from ros_bridge import assert_runtime
 from tactile_core import atomic_json, read_tactile
-from trajectory import transform
+from trajectory import transform, rotation_distance
 
 CONTROLLER = 'tactile_press_controller'
 
@@ -114,9 +114,8 @@ def main():
             if arm['robot_mode'] not in (1,2):
                 raise RuntimeError('启动期间机器人模式不允许控制')
             pose = transform(state['O_T_EE'])
-            relative = start[:3,:3].T@pose[:3,:3]
             if (np.linalg.norm(pose[:3,3]-start[:3,3]) > .0003 or
-                    np.arccos(np.clip((np.trace(relative)-1)/2,-1,1)) > .001 or
+                    rotation_distance(start, pose) > .001 or
                     abs(state['width_m']-robot['width_m']) > .0003 or
                     not np.allclose(state['F_T_EE'], robot['F_T_EE'], atol=1e-6)):
                 raise RuntimeError('启动期间机器人/夹爪起点改变')
@@ -160,8 +159,7 @@ def main():
                 measured = transform(state['O_T_EE'])
                 if np.linalg.norm(measured[:3,3]-start[:3,3]) > .004:
                     raise RuntimeError('实测位移超过4mm')
-                relative = start[:3,:3].T@measured[:3,:3]
-                if np.arccos(np.clip((np.trace(relative)-1)/2,-1,1))>.035:
+                if rotation_distance(start, measured)>.035:
                     raise RuntimeError('姿态偏移超过2度')
                 if trips['value'] != 0 or now-trips['received']>.1:
                     raise RuntimeError('实时试压保护触发或状态中断：{} {}'.format(

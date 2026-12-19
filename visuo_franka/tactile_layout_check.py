@@ -16,16 +16,27 @@ def analyze_positions(samples_path, baseline_path, marker_path, candidate_path, 
         raise ValueError('位置标记与空载基线会话不符')
     model, points, digest = load_candidate(candidate_path)
     key = str(marker['module_id'])
-    if key not in ('13', '17'):
-        raise ValueError('需要已核对的模块13或17')
-    other = '17' if key == '13' else '13'
+    diagnostic = baseline.get('schema') == 'paxini-manual-diagnostic-v1'
+    if diagnostic:
+        if baseline.get('control_eligible') is not False:
+            raise ValueError('诊断基线必须明确禁止控制')
+        ids = set(baseline['baseline'])
+        if len(ids) != 2 or key not in ids or any(not k.isdigit() or not 0 <= int(k) < 20 for k in ids):
+            raise ValueError('诊断标记需要对应实际两个模块之一')
+        other = next(iter(ids-{key}))
+        if str(marker.get('other_module_id', other)) != other:
+            raise ValueError('位置标记的另一侧接口与基线不符')
+    else:
+        if key not in ('13', '17'):
+            raise ValueError('需要已核对的模块13或17，或实际接口的只读诊断基线')
+        other = '17' if key == '13' else '13'
     zero = np.asarray(baseline['baseline'][key]['points'], dtype=float)
     if zero.shape != (135, 3) or not np.isfinite(zero).all():
         raise ValueError('基线坐标维度/数值无效')
     threshold = np.asarray(baseline['baseline'][key]['taxel_on_n'], dtype=float)
     if threshold.shape != (135,) or not np.isfinite(threshold).all() or np.any(threshold <= 0):
         raise ValueError('测点阈值无效')
-    rows, seen = [], set()
+    rows, seen, invalid = [], set(), []
     lines = Path(samples_path).read_text(encoding='utf-8').splitlines()
     for i, line in enumerate(lines):
         try:
@@ -34,7 +45,8 @@ def analyze_positions(samples_path, baseline_path, marker_path, candidate_path, 
             if i == len(lines) - 1:
                 break  # Concurrent capture may be writing the final JSON line.
             raise
-        if row.get('type') != 'sample' or row.get('session_id') != marker['session_id']:
+        expected_type = 'diagnostic_sample' if diagnostic else 'sample'
+        if row.get('type') != expected_type or row.get('session_id') != marker['session_id']:
             continue
         sequence = row['sequence']
         if sequence <= marker['after_sequence'] or (through_sequence is not None and sequence > through_sequence):
@@ -42,6 +54,13 @@ def analyze_positions(samples_path, baseline_path, marker_path, candidate_path, 
         if sequence in seen:
             continue
         seen.add(sequence)
+        if diagnostic:
+            from tactile_diagnostic_capture import validate_display_packet
+            try:
+                validate_display_packet(row, row['sample_finished_monotonic_s'])
+            except (ValueError, KeyError, TypeError) as exc:
+                invalid.append(dict(sequence=sequence, reason=str(exc)))
+                continue
         delta = np.asarray(row['modules'][key]['distributed_force_n'], dtype=float) - zero
         if delta.shape != (135, 3) or not np.isfinite(delta).all():
             raise ValueError('测点数据无效')
@@ -71,15 +90,20 @@ def analyze_positions(samples_path, baseline_path, marker_path, candidate_path, 
     if distinct:
         for label, segment in zip(expected, segments):
             segment['position_label_assumed_from_order'] = label
-    adequate = distinct and all(s['responding_frames'] >= 3 and s['other_module_peak_signal_n'] < .5 for s in segments)
+    adequate = distinct and not invalid and all(s['responding_frames'] >= 3 and s['other_module_peak_signal_n'] < .5 for s in segments)
     differences = None
     if distinct and len(segments) == 3:
         centers = np.array([s['weighted_center_sensor_m_assumed'] for s in segments])
-        differences = dict(tip_minus_wrist_m_assumed=(centers[0]-centers[1]).tolist(),
-                           right_minus_midpoint_m_assumed=(centers[2]-(centers[0]+centers[1])/2).tolist())
+        differences = dict(second_minus_first_m_assumed=(centers[1]-centers[0]).tolist(),
+                           third_minus_midpoint_m_assumed=(centers[2]-(centers[0]+centers[1])/2).tolist())
+        if expected == ['tip', 'wrist', 'right']:
+            differences.update(tip_minus_wrist_m_assumed=(centers[0]-centers[1]).tolist(),
+                               right_minus_midpoint_m_assumed=differences['third_minus_midpoint_m_assumed'])
     return dict(schema='visuo-manual-layout-check-v1',
                 status='relative_positions_need_review' if adequate else 'incomplete_or_unisolated_press_segments',
                 module_id=int(key), session_id=marker['session_id'], candidate_model=model['model'],
+                other_module_id=int(other), input_mode='manual_diagnostic' if diagnostic else 'formal_record_review',
+                invalid_frames=invalid, control_eligible=False,
                 candidate_sha256=digest, analyzed_sample_count=len(rows),
                 through_sequence=rows[-1][0]['sequence'] if rows else None,
                 expected_positions=expected, segments=segments, relative_directions=differences,

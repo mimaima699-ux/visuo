@@ -43,6 +43,15 @@ def test_shared_capture_never_opens_serial_and_deduplicates_history(tmp_path):
     assert dashboard.board is None
 
 
+def test_nested_formal_capture_supersedes_stopped_diagnostic(tmp_path):
+    atomic_json(tmp_path/'run'/'tactile'/'latest.json', dict(status='stopped'))
+    directory, value = session(tmp_path/'formal')
+    dashboard = Dashboard(tmp_path, port='/DO_NOT_OPEN', follow_only=True, clock=Clock())
+    dashboard.poll_once()
+    assert dashboard.state()['status'] == 'live'
+    assert dashboard.state()['source_path'] == str(directory/'latest.json')
+
+
 def test_follow_only_stale_and_stopped_samples_are_never_live(tmp_path):
     directory, value = session(tmp_path)
     clock = Clock()
@@ -118,3 +127,28 @@ def test_dashboard_waits_while_capture_owns_sensor(tmp_path):
         dashboard.poll_once()
     assert dashboard.state()['status'] == 'waiting'
     assert dashboard.board is None
+
+
+def test_idle_zero_tracks_actual_pad_and_shows_later_load(tmp_path, monkeypatch):
+    import tactile_dashboard
+    import visuo.paxini_gen3_high_speed as driver
+    meta = dict(module_indices=[5,9], modules=[dict(index=i,point_count=135) for i in (5,9)],
+                firmware='test',data_type=3)
+    class Board:
+        def __init__(self,*a,**kw): pass
+        def read_snapshot(self): return meta
+    monkeypatch.setattr(driver,'Gen3HighSpeedBoard',Board)
+    zero = raw_modules()
+    zero['13']['resultant_force_n'][2] = .6
+    file = tmp_path/'zero.json'
+    atomic_json(file, dict(module_binding={'13':5,'17':9}, hardware=meta, baseline_raw=[zero]*5))
+    physical = {'5':zero['13'], '9':zero['17']}
+    monkeypatch.setattr(tactile_dashboard,'sample_board',lambda *a:(100.,100.21,physical))
+    dashboard = Dashboard(tmp_path,port=str(tmp_path/'fake'),clock=lambda:100.21,idle_baseline=file)
+    dashboard.poll_once()
+    side = dashboard.state()['sample']['modules']['5']
+    assert side['resultant_raw_n'][2] == .6 and side['resultant_delta_n'][2] == 0.
+    physical['5']['resultant_force_n'][2] = 1.
+    dashboard.poll_once()
+    modules = dashboard.state()['sample']['modules']
+    assert modules['5']['detection']['contact'] and not modules['9']['detection']['contact']

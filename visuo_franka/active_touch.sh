@@ -10,6 +10,8 @@ execute=()
 [[ $# -eq 0 ]] || execute=(--execute)
 results="$task_root/calibration_handoff_20261017/results"
 mkdir -p "$results"
+baseline="${VISUO_TACTILE_BASELINE:-$results/tactile_powercycle_response_20261203_01/baseline.json}"
+[[ -r "$baseline" ]] || { echo "缺少指定空载基线：$baseline" >&2; exit 4; }
 exec 9>"$results/.tactile_probe.lock"
 flock -n 9 || { echo '已有夹爪/运动程序运行。' >&2; exit 3; }
 docker_cmd=(docker)
@@ -29,8 +31,6 @@ if [[ ${#execute[@]} -gt 0 ]]; then
     exit 4
   }
 fi
-baseline="$results/tactile_powercycle_response_20261203_01/baseline.json"
-[[ -f "$baseline" ]] || { echo '缺少本轮已确认空载基线。' >&2; exit 4; }
 session="active_touch_$(date +%Y%m%d_%H%M%S)_$$"
 host_dir="$results/$session"
 container_dir="/workspace/calibration_handoff/results/$session"
@@ -42,6 +42,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 echo '沿用已确认的空载基线，不把当前接触归零；若重新上电或改过安装，须先重做空载基线。'
+echo "本轮使用基线：$baseline"
 timeout --signal=TERM --kill-after=3s 90s bash "$task_root/visuo_franka/python.sh" \
   "$task_root/visuo_franka/tactile_capture.py" --port /dev/ttyACM0 --contact-on-n .3 \
   --baseline-from "$baseline" --robot-state "$host_dir/robot_latest.json" \

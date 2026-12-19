@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Python 3.8/ROS Noetic side of the Visuo integration."""
 import argparse
+from collections import deque
 import csv
 import json
 import math
@@ -51,6 +52,7 @@ class StateCache:
         self.lock = threading.Lock()
         self.latest = None
         self.last_stamp = None
+        self._recent = None
         self.subscriber = rospy.Subscriber(
             "/{}/franka_state_controller/franka_states".format(arm_id),
             FrankaState, self.callback, queue_size=1, tcp_nodelay=True)
@@ -65,12 +67,27 @@ class StateCache:
                 "cartesian_collision": list(msg.cartesian_collision),
                 "O_T_EE": np.asarray(msg.O_T_EE).reshape(4, 4).T.tolist(),
                 "F_T_EE": np.asarray(msg.F_T_EE).reshape(4, 4).T.tolist()}
+        if hasattr(msg, 'tau_J'):
+            data['hold_state'] = dict(measured_torque_nm=list(msg.tau_J),
+                m_ee_kg=float(msg.m_ee), m_load_kg=float(msg.m_load), m_total_kg=float(msg.m_total),
+                F_x_Ctotal_m=list(msg.F_x_Ctotal))
         with self.lock:
             # Repeated timestamps must not keep an old state alive indefinitely.
             if self.last_stamp is not None and stamp <= self.last_stamp:
                 return
             self.last_stamp = stamp
             self.latest = data
+            if self._recent is not None:
+                self._recent.append(data)
+
+    def enable_stop_trace(self):
+        """Retain only a bounded ROS history for the standalone hold diagnostic."""
+        with self.lock:
+            self._recent = deque(maxlen=256)
+
+    def stop_trace(self, since):
+        with self.lock:
+            return [s for s in self._recent if s['received'] >= since]
 
     def snapshot(self):
         with self.lock:

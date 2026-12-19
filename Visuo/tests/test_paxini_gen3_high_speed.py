@@ -1,4 +1,6 @@
 import pytest
+import sys
+from types import SimpleNamespace
 
 from visuo.paxini_gen3_high_speed import (
     Gen3HighSpeedBoard,
@@ -77,3 +79,70 @@ def test_distributed_force_decoding_and_register_window():
         board.read_distributed_forces(13, 171)
     with pytest.raises(ValueError, match="finger modules"):
         board.read_distributed_forces(20, 1)
+
+
+@pytest.mark.parametrize('length', [6,405])
+@pytest.mark.parametrize('fragmented', [False,True])
+def test_serial_reads_only_remaining_frame_bytes_without_timeout_padding(monkeypatch, length, fragmented):
+    register = 0x2a00 if length == 405 else 0x54e
+    payload = bytes(i%256 for i in range(length))
+    header = b'\xaa\x55\x00\x03'+register.to_bytes(2,'little')+length.to_bytes(2,'little')
+    body = header+payload
+    response = body+bytes([lrc(body)])
+    class Serial:
+        def __init__(self,*a,**kw):
+            self.data = bytearray(response)
+            self.reads = []
+            self.writes = []
+        def __enter__(self):return self
+        def __exit__(self,*a):pass
+        def reset_input_buffer(self):pass
+        def write(self, value):self.writes.append(value)
+        def read(self, count):
+            self.reads.append(count)
+            # Asking for bytes beyond a complete frame causes the needless
+            # timeout in the old implementation; fail that regression here.
+            assert 0 < count <= len(self.data)
+            size = min(count,3) if fragmented else count
+            result = bytes(self.data[:size])
+            del self.data[:size]
+            return result
+    port = Serial()
+    monkeypatch.setitem(sys.modules,'serial',SimpleNamespace(Serial=lambda *a,**kw:port))
+    result, raw = Gen3HighSpeedBoard('FAKE')._read_frame(register,length)
+    assert result.data == payload and raw == response
+    assert port.writes == [build_read_request(register,length)]
+    assert not port.data
+    if not fragmented:
+        assert port.reads == [8,length+1]
+
+
+@pytest.mark.parametrize('fault', ['noise','checksum','register','length','truncated'])
+def test_serial_frame_reader_retains_framing_and_validation(monkeypatch, fault):
+    import visuo.paxini_gen3_high_speed as driver
+    register,length = 0x54e,6
+    body = b'\xaa\x55\x00\x03'+(register+(fault=='register')).to_bytes(2,'little')
+    payload = bytes(5 if fault=='length' else length)
+    body += len(payload).to_bytes(2,'little')+payload
+    response = body+bytes([lrc(body) ^ (fault=='checksum')])
+    if fault == 'noise':response = b'noise'+response
+    if fault == 'truncated':response = response[:-2]
+    now = [100.]
+    monkeypatch.setattr(driver.time,'monotonic',lambda:now[0])
+    class Serial:
+        def __init__(self,*a,**kw):self.data=bytearray(response)
+        def __enter__(self):return self
+        def __exit__(self,*a):pass
+        def reset_input_buffer(self):pass
+        def write(self,_):pass
+        def read(self,count):
+            now[0] += .01
+            result = bytes(self.data[:count]);del self.data[:count]
+            return result
+    monkeypatch.setitem(sys.modules,'serial',SimpleNamespace(Serial=Serial))
+    board=Gen3HighSpeedBoard('FAKE',timeout_s=.2)
+    if fault == 'noise':
+        assert board.read_register(register,length) == bytes(length)
+    else:
+        with pytest.raises(TimeoutError if fault=='truncated' else ValueError):
+            board.read_register(register,length)

@@ -162,7 +162,12 @@ class Gen3HighSpeedBoard:
             connection.write(request)
             buffer = bytearray()
             while time.monotonic() < deadline:
-                chunk = connection.read(256)
+                # Read the header, then exactly the advertised frame remainder.
+                # read(256) waits for its 50 ms timeout even when a complete
+                # short response (or the final short block) has already arrived.
+                needed = (8-len(buffer) if len(buffer) < 8 else
+                          9+int.from_bytes(buffer[6:8], 'little')-len(buffer))
+                chunk = connection.read(needed)
                 if chunk:
                     buffer.extend(chunk)
                 start = buffer.find(RESPONSE_HEAD)

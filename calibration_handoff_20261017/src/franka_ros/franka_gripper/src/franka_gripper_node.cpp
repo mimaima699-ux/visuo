@@ -159,13 +159,21 @@ int main(int argc, char** argv) {
   }
 
   franka::GripperState gripper_state;
+  ros::Time gripper_sample_stamp;
+  bool gripper_state_valid = false;
   std::mutex gripper_state_mutex;
-  std::thread read_thread([&gripper_state, &gripper, &gripper_state_mutex]() {
+  std::thread read_thread([&]() {
     ros::Rate read_rate(10);
     while (ros::ok()) {
-      {
+      // readOnce can block on transport. Never hold the publication lock while
+      // doing network I/O, and never give an old width a new source timestamp.
+      franka::GripperState next;
+      if (updateGripperState(gripper, &next)) {
+        const ros::Time received = ros::Time::now();
         std::lock_guard<std::mutex> _(gripper_state_mutex);
-        updateGripperState(gripper, &gripper_state);
+        gripper_state = next;
+        gripper_sample_stamp = received;
+        gripper_state_valid = true;
       }
       read_rate.sleep();
     }
@@ -176,20 +184,32 @@ int main(int argc, char** argv) {
   ros::AsyncSpinner spinner(2);
   spinner.start();
   ros::Rate rate(publish_rate);
+  ros::Time last_published_stamp;
   while (ros::ok()) {
-    if (gripper_state_mutex.try_lock()) {
+    franka::GripperState latest;
+    ros::Time sample_stamp;
+    bool publish = false;
+    {
+      std::lock_guard<std::mutex> lock(gripper_state_mutex);
+      if (gripper_state_valid && gripper_sample_stamp > last_published_stamp) {
+        latest = gripper_state;
+        sample_stamp = gripper_sample_stamp;
+        publish = true;
+      }
+    }
+    if (publish) {
       sensor_msgs::JointState joint_states;
-      joint_states.header.stamp = ros::Time::now();
+      joint_states.header.stamp = sample_stamp;
       joint_states.name.push_back(joint_names[0]);
       joint_states.name.push_back(joint_names[1]);
-      joint_states.position.push_back(gripper_state.width * 0.5);
-      joint_states.position.push_back(gripper_state.width * 0.5);
+      joint_states.position.push_back(latest.width * 0.5);
+      joint_states.position.push_back(latest.width * 0.5);
       joint_states.velocity.push_back(0.0);
       joint_states.velocity.push_back(0.0);
       joint_states.effort.push_back(0.0);
       joint_states.effort.push_back(0.0);
       gripper_state_publisher.publish(joint_states);
-      gripper_state_mutex.unlock();
+      last_published_stamp = sample_stamp;
     }
     rate.sleep();
   }

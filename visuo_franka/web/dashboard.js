@@ -1,11 +1,17 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let latest=null, paused=false, selected={'13':58,'17':58}, lastSession=null;
+let latest=null, paused=false, selected={}, lastSession=null, moduleIds=[];
 let vendorLayout=null;
 const cards={};
-for(const id of ['13','17']){
+function buildCards(ids){
+  if(ids.join(',')===moduleIds.join(','))return;
+  moduleIds=ids;$('boards').replaceChildren();
+  for(const key of Object.keys(cards))delete cards[key];
+  $('chart-legend').replaceChildren(...ids.map(id=>{const label=document.createElement('span');label.textContent=`模块 ${id}`;return label;}));
+for(const id of ids){
+  selected[id]=58;
   const card=document.createElement('article');card.className='board';card.dataset.module=id;
-  card.innerHTML=`<header><div><h2>模块 ${id}</h2><div class="module-sub">${id==='13'?'前侧':'另一侧'} · 轻按响应已核对 / 135 个三轴测点</div></div><span class="contact">等待数据</span></header>
+  card.innerHTML=`<header><div><h2>模块 ${id}</h2><div class="module-sub">135 个三轴测点 · 当前物理侧对应待核对</div></div><span class="contact">等待数据</span></header>
   <div class="stats">${['Fx','Fy','Fz','最大测点'].map((label,i)=>`<div class="stat"><small>${i<3?'合力 ':''}${label}</small><b data-stat="${i}">—</b></div>`).join('')}</div>
   <div class="heat-head"><strong class="heat-label">Fz · 原始读数</strong><span>编号 0 → 134</span></div><div class="matrix" role="group" aria-label="模块 ${id} 测点"></div>
   <div class="legend"><span>0 N</span><div class="gradient"></div><span class="limit">≥ 1 N</span></div>
@@ -18,6 +24,7 @@ for(const id of ['13','17']){
     grid.append(dot);
   }
   $('boards').append(card);cards[id]=card;
+}
 }
 const colors=[[27,49,74],[49,141,166],[87,210,186],[233,194,109],[244,117,103]];
 function color(value,max){
@@ -38,43 +45,44 @@ function drawChart(data){
   max=Math.ceil(max*1.15*10)/10;c.font='10px system-ui';
   for(let i=0;i<=4;i++){const y=t+(h-t-b)*i/4;c.strokeStyle='#26364a';c.beginPath();c.moveTo(l,y);c.lineTo(w-r,y);c.stroke();c.fillStyle='#8296ae';c.fillText((max*(1-i/4)).toFixed(1),5,y+4);}
   c.fillStyle='#8296ae';c.fillText('−60 s',l,h-3);c.fillText('现在',w-35,h-3);
-  for(const [i,id]of ['13','17'].entries()){
-    c.strokeStyle=i?'#ffbf75':'#69dbec';c.lineWidth=2;c.beginPath();
-    rows.forEach((row,j)=>{const x=l+(1-(last-row.t)/60)*(w-l-r),y=t+(1-row.values[id]/max)*(h-t-b);j?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
+  for(const [i,id]of moduleIds.entries()){
+    c.strokeStyle=i?'#ffbf75':'#69dbec';c.lineWidth=2;c.beginPath();let connected=false;
+    rows.forEach(row=>{if(!Number.isFinite(row.values[id])){connected=false;return;}const x=l+(1-(last-row.t)/60)*(w-l-r),y=t+(1-row.values[id]/max)*(h-t-b);connected?c.lineTo(x,y):c.moveTo(x,y);connected=true;});c.stroke();
   }
 }
 function render(){
   const data=latest;if(!data)return;
-  const sample=data.sample,live=data.status==='live'&&!paused;
+  const sample=data.sample,live=['live','partial'].includes(data.status)&&!paused;
+  if(sample?.module_ids)buildCards(sample.module_ids.map(String));
   const badge=$('status');badge.className='badge '+(paused?'':data.status);
-  const labels={live:'实时更新',stale:'数据已过期',error:'读取异常',calibrating:'空载基线采集中',stopped:'采集已停止',waiting:'等待数据'};
+  const labels={live:'实时更新',partial:'部分模块异常',stale:'数据已过期',error:'读取异常',calibrating:'空载基线采集中',stopped:'采集已停止',waiting:'等待数据'};
   badge.textContent=paused?'画面已暂停':labels[data.status]||'等待数据';
   $('message').style.display=data.status==='live'?'none':'block';$('message').textContent=data.message||'';
-  const sourceLabel=data.source==='capture'?'共享探测采集':'传感器直读 · 原始力';
+  const sourceLabel=data.source==='diagnostic'?'人工诊断记录 · 仅显示':data.source==='capture'?'共享探测采集':data.source==='sensor_zeroed'?'传感器直读 · 已载入空载零点':'传感器直读 · 原始力';
   $('source').textContent=sample?sourceLabel:'等待采集';
   $('rate').textContent=Number.isFinite(data.hz)?`${data.hz.toFixed(1)} Hz`:'—';
   $('age').textContent=Number.isFinite(data.age_s)?`${Math.round(data.age_s*1000)} ms`:'—';
   $('sequence').textContent=sample?sample.sequence:'—';
   $('width').textContent=Number.isFinite(sample?.width_mm)?`${sample.width_mm.toFixed(2)} mm`:'—';
   $('path').textContent=data.source_path||data.port||'';
-  const deltaAvailable=!!sample?.modules['13'].delta_n;
+  const deltaAvailable=!!sample&&Object.values(sample.modules).some(m=>!!m?.delta_n);
   $('mode').options[1].disabled=!deltaAvailable;
   if(!deltaAvailable)$('mode').value='raw';
   const component=$('component').value,delta=$('mode').value==='delta',max=Number($('scale').value);
   const physical=$('layout').value==='vendor'&&!!vendorLayout;
-  $('layout-note').textContent=physical?'暂按 GR-M2824 厂家 XY 布局；GEN3/GEN4 对应、方向和毫米单位待核验，两块独立显示。':'点阵按编号排列：15 列 × 9 行，编号 0–134。';
+  $('layout-note').textContent=physical?'暂按 GEN4 GR-M2824 厂家 XY 布局；编号方向和安装坐标待核验，两块独立显示。':'点阵按编号排列：15 列 × 9 行，编号 0–134。';
   const componentName=component==='norm'?'三轴模长':['Fx','Fy','Fz'][Number(component)];
   if(sample&&sample.session_id!==lastSession){lastSession=sample.session_id;if(deltaAvailable)$('mode').value='delta';return render();}
-  for(const id of ['13','17']){
-    const card=cards[id],m=sample?.modules[id];card.classList.toggle('stopped',!live);
+  for(const id of moduleIds){
+    const card=cards[id],m=sample?.modules[id],moduleLive=live&&!!m;card.classList.toggle('stopped',!moduleLive);
     card.querySelector('.heat-label').textContent=`${componentName} · ${delta?'相对空载变化 Δ':'原始读数'} / N`;
     card.querySelector('.limit').textContent=`≥ ${max} N`;
     card.querySelector('.matrix').classList.toggle('hide-labels',!$('numbers').checked);
     const matrix=card.querySelector('.matrix');
     matrix.style.cssText=physical?'display:block;position:relative;aspect-ratio:1;overflow:visible;padding:0':'';
     const detection=m?.detection,b=card.querySelector('.contact');
-    b.classList.toggle('on',live&&!!detection?.contact);
-    b.textContent=!live?'非实时画面':!detection?'未归零':detection.contact?'检测到接触':'未接触';
+    b.classList.toggle('on',moduleLive&&!!detection?.contact);
+    b.textContent=!live?'非实时画面':!m?'模块数据无效':!detection?'未归零':detection.contact?'检测到接触':'未接触';
     const points=m&&(delta?m.delta_n:m.raw_n),force=m&&(delta?m.resultant_delta_n:m.resultant_raw_n);
     const values=points?.map(v=>value(v,component));
     for(let i=0;i<4;i++){
@@ -108,7 +116,7 @@ function render(){
       const p=vendorLayout.points_mm_assumed[selected[id]];
       card.querySelector('.selected-values').append(document.createElement('br'),document.createTextNode(`候选 XYZ (${p.map(fmt).join(', ')}) mm · 厂家编号 ${selected[id]+1}`));
     }
-    card.querySelector('.detection').textContent=detection?`最大变化 ${fmt(detection.signal_n)} N / 门限 ${fmt(detection.on_threshold_n)} N；激活 [${detection.active_taxel_indices.join(', ')}]`:'原始模式不判接触；启动探测后共享空载基线';
+    card.querySelector('.detection').textContent=!m?'本模块没有有效读数':detection?`最大变化 ${fmt(detection.signal_n)} N / 门限 ${fmt(detection.on_threshold_n)} N；激活 [${detection.active_taxel_indices.join(', ')}]`:'原始模式不判接触；启动探测后共享空载基线';
   }
   const event=sample?.last_contact;
   $('event').textContent=event?`本会话最近接触：${event.reason} · 第 ${event.sequence} 帧（历史记录）`:'尚无本轮接触记录';

@@ -1,0 +1,5 @@
+{
+  "scope": "offline_replay_only",
+  "static_compensation_limit_N": 2.5,
+  "instantaneous_tcp_limit_m_s": 0.0065
+}

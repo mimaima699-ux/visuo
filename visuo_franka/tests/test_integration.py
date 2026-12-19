@@ -144,6 +144,7 @@ def test_feedback_timestamp_must_advance():
     cache = StateCache.__new__(StateCache)
     import threading
     cache.lock, cache.latest, cache.last_stamp = threading.Lock(), None, None
+    cache.enable_stop_trace()
     class Errors:
         __slots__ = ()
     msg = SimpleNamespace(current_errors=Errors(), header=SimpleNamespace(stamp=SimpleNamespace(to_sec=lambda: 1)),
@@ -153,6 +154,8 @@ def test_feedback_timestamp_must_advance():
     first = cache.snapshot()
     cache.callback(msg)
     assert cache.snapshot() is first
+    assert cache.stop_trace(first['received']) == [first]
+    assert not cache.stop_trace(first['received'] + .001)
 
 
 def test_ros_play_wire_format_and_stale_stop(tmp_path, monkeypatch):

@@ -22,6 +22,15 @@ class ArmMotionError(RuntimeError):
         self.diagnostic = dict(arm=arm, motion=metrics)
 
 
+class GripperFeedbackError(RuntimeError):
+    def __init__(self, fingers, now):
+        self.diagnostic = dict(gripper_received_monotonic_s=None if fingers is None else fingers['received'],
+                               checked_monotonic_s=now,
+                               gripper_age_s=None if fingers is None else now-fingers['received'],
+                               max_age_s=.25)
+        super().__init__('夹爪开口反馈过期: '+json.dumps(self.diagnostic))
+
+
 class ArmMotionGuard:
     """Combine measured displacement and sustained velocity; retain a hard speed stop."""
     WINDOW_S = 0.2
@@ -77,8 +86,14 @@ class RobotMonitor:
         position = [float(msg.position[msg.name.index(n)]) for n in names]
         if not np.isfinite(position).all() or any(p < 0 or p > 0.041 for p in position):
             return
+        stamp = msg.header.stamp.to_sec()
+        # A repeated or delayed source sample must not refresh the safety clock.
+        if not math.isfinite(stamp) or stamp <= 0 or not -.05 <= self.rospy.Time.now().to_sec()-stamp <= .25:
+            return
         with self.lock:
-            self.fingers = dict(received=time.monotonic(), positions=position)
+            if self.fingers is not None and stamp <= self.fingers.get('source_stamp_s', -1.):
+                return
+            self.fingers = dict(received=time.monotonic(), positions=position, source_stamp_s=stamp)
 
     def snapshot(self, reference=None, allow_guiding=False):
         arm = self.arm.snapshot()
@@ -91,23 +106,36 @@ class RobotMonitor:
             raise RuntimeError("正在等待至少 0.15 秒连续静止状态")
         with self.lock:
             fingers = self.fingers
-        if fingers is None or time.monotonic() - fingers["received"] > 0.25:
-            raise RuntimeError("夹爪开口反馈过期")
-        return dict(schema="visuo-tactile-robot-v1", arm_id=self.arm_id, timestamp_s=time.time(),
+        now = time.monotonic()
+        if fingers is None or not 0 <= now-fingers["received"] <= .25:
+            raise GripperFeedbackError(fingers, now)
+        result = dict(schema="visuo-tactile-robot-v1", arm_id=self.arm_id, timestamp_s=time.time(),
                     arm_received_monotonic_s=arm["received"], gripper_received_monotonic_s=fingers["received"],
                     q_rad=arm["q_rad"], dq_rad_s=arm["dq_rad_s"],
-                    motion_check=motion,
+                    motion_check=motion, robot_mode=arm['robot_mode'],
                     finger_positions_m=fingers["positions"], width_m=sum(fingers["positions"]),
                     O_T_EE=arm["O_T_EE"], F_T_EE=arm["F_T_EE"])
+        if 'hold_state' in arm:
+            result['hold_state'] = arm['hold_state']
+        return result
 
     def wait(self, allow_guiding=False):
         end = time.monotonic() + 15
+        last_error = None
         while not self.rospy.is_shutdown() and time.monotonic() < end:
             try:
                 return self.snapshot(allow_guiding=allow_guiding)
-            except RuntimeError:
+            except RuntimeError as exc:
+                last_error = exc
                 time.sleep(0.02)
-        raise RuntimeError("15 秒内未收到有效机器人和夹爪状态")
+        with self.lock:
+            fingers = self.fingers
+        arm = self.arm.snapshot()
+        now = time.monotonic()
+        def age(value):
+            return '未收到' if value is None else '距今{:.3f}秒'.format(now-value['received'])
+        raise RuntimeError('未取得有效机器人状态：机械臂{}，夹爪{}；最后原因：{}'.format(
+            age(arm), age(fingers), last_error or 'ROS已关闭')) from last_error
 
 
 class GripperActions:

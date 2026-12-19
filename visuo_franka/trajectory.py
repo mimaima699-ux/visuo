@@ -31,6 +31,26 @@ def transform(value):
     return matrix
 
 
+def rotation_distance(a, b):
+    """SO(3) angle in radians, robust to accepted feedback rounding.
+
+    Validate before projecting: this only removes the small non-orthogonality
+    already permitted by transform(), not malformed poses or actual rotations.
+    Raw feedback is never mutated. NumPy only, also available in ROS Python.
+    """
+    rotations = []
+    for pose in (a, b):
+        raw = transform(pose)[:3, :3]
+        u, _, vt = np.linalg.svd(raw)
+        rotations.append(u @ vt)
+    relative = rotations[0].T @ rotations[1]
+    sine = .5*np.linalg.norm([relative[2, 1]-relative[1, 2],
+                              relative[0, 2]-relative[2, 0],
+                              relative[1, 0]-relative[0, 1]])
+    cosine = np.clip((np.trace(relative)-1)/2, -1., 1.)
+    return float(np.arctan2(sine, cosine))
+
+
 def build_plan(path, arm_id="panda_1", segment_seconds=3.0, metadata=None):
     """Retain all planner knots and slow each quintic segment to fit limits."""
     if not math.isfinite(segment_seconds) or segment_seconds <= 0:
